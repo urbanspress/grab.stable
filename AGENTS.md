@@ -86,6 +86,17 @@ Route every phase to the exact **Model + Effort Tier** below so no single weekly
 - **Mandatory Pause & Swap Prompt Rule:** Every active AI agent MUST pause at milestone boundaries or before high-risk cross-layer/pre-`v1.0.0` audits and explicitly tell the user which Model + Effort Tier to switch to next (per the matrix above), including a clear 1-sentence reason.
 - If an issue remains unresolved after 2 attempts on `Google Hydrogen (Extra)` or `Orchestrator (Argon)`, trigger the **Tandem Handoff Protocol** and hand off to **OpenAI Codex**.
 
+### Codex Model + Effort Tiers
+
+End every Codex turn with **Recommended Next Model & Effort Tier**. Name one exact model and effort level from the row for the next task and give the reason in one sentence. Use the second option when the first is unavailable.
+
+| Next task | Preferred Codex tier | Alternate Codex tier |
+|---|---|---|
+| Stage 1, pre-implementation specifications (`*-SPEC-*.md`) and roadmaps | GPT-6.2 Sol (Medium) | GPT-6.1 Sol (Medium) |
+| Stages 2 and 4, cross-layer security and contract audits and pre-release sign-offs | GPT-6.2 Astra (High) | |
+| Stage 3, core multi-file implementation and unit or DOM suites | GPT-6.2 Sol (High) | GPT-6.1 Terra (High) |
+| Quick UI tweaks, packaging and snapshot syncs | GPT-6 Luna (Medium) | GPT-6.1 Sol (Medium) |
+
 ## Tiered Model Routing
 - **Tier 1 — Frontier Models (`Google Hydrogen`, `Gemini 4 Argon`, `GPT-6.1 Sol`, `Claude Opus/Sonnet`):**
   - Authorized to execute multi-package architectural changes, compiler/VM features, and cross-cutting refactors using GRAB's standard milestone, ADR, and `go test ./...` verification rules.
