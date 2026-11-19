@@ -11,6 +11,8 @@ programming language and application platform.
 - Treat future features as unimplemented until verified.
 
 ## Workflow
+- **PostgreSQL-First Production Rule.** Target native Ubuntu PostgreSQL 16+ (including 18) with Redis 8.2 for multi-worker production. MariaDB remains a supported compatibility target. Use workspace-confined SQLite files only for zero-config, single-node development and test fixtures. SQLite has no native TCP listener.
+- **Live Stable Tag Verification Rule.** Before citing a stable tag in any `HANDOFF.md` or specification, verify the relevant repository's `stable/main` against `git ls-remote stable refs/heads/main`. Refresh the tracking ref and tags if needed, then run `git describe --tags --abbrev=0 stable/main` in that repository. If live verification fails, leave the stable version unconfirmed.
 - Inspect existing code before editing.
 - Make small, reviewable changes.
 - Use idiomatic Go and table-driven tests.
@@ -72,7 +74,7 @@ programming language and application platform.
 
 ## Tandem Handoff Protocol
 - **Google Antigravity -> Codex:** If Google Antigravity fails to fix a bug or pass `go test ./...` after 2 attempts, or encounters complex spec/architecture work, it must stop editing and revert only the specific files it edited during that failed attempt. If any pre-existing uncommitted work would be affected, it must stop and ask the project owner for approval before reverting. It must log what it tried in `HANDOFF.md` and say: "Ready to hand off to Codex. Type `use-codex` to continue."
-- **Codex -> Google Antigravity:** Whenever Codex finishes an architectural task or core test suite, it must update `AGENTS.md`, write the next routine follow-up task into `HANDOFF.md`, and say: "Core task complete—ready to hand off to Google Antigravity. Type `use-antigravity` to continue."
+- **Codex handoff:** After architectural work or verification, record the incoming owner, next task and pending checks in `HANDOFF.md`. Close with the model and effort recommendation for that task.
 - **Automatic Pickup:** Whenever either agent starts via `use-antigravity` or `use-codex`, it must immediately read `AGENTS.md` and `HANDOFF.md`, run `go test ./...` to confirm a clean baseline, and begin the next pending task without asking unnecessary setup questions.
 - **Owner Update:** Whenever handing off work, the outgoing agent must explicitly update the `Current Owner` line in `HANDOFF.md` to the incoming agent (`Google Antigravity` or `OpenAI Codex`) before ending its turn.
 
