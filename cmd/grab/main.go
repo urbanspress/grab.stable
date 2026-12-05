@@ -39,6 +39,7 @@ const usageText = "usage: grab run [--engine auto|ast|vm] [--db-config <manifest
 	"       grab format [--write] <file.grab>\n" +
 	"       grab init | grab lets create | grab build app [--dir <path>] [--web|--terminal] [--profile app|cms-stack|ai-stack] [--name <name>] [--with-vibe-reports] [--non-interactive] [--json]\n" +
 	"       grab doctor [--dir <path>] [--strict] [--json]\n" +
+	"       grab release check [--dir <dist>] --version <X.Y.Z> [--json]\n" +
 	"       grab solve [--dir <path>] [--verify] [--warn-incompatible] [--json]\n" +
 	"       grab dna <validate|diff> ...\n" +
 	"       grab audit [--refresh] [--json]\n" +
@@ -82,6 +83,8 @@ func runContext(ctx context.Context, arguments []string, stdout, stderr io.Write
 		return runAudit(ctx, arguments[1:], stdout, stderr)
 	case "doctor":
 		return runDoctor(arguments[1:], stdout, stderr)
+	case "release":
+		return runRelease(arguments[1:], stdout, stderr)
 	case "solve":
 		return runSolve(arguments[1:], stdout, stderr)
 	case "dna":

@@ -65,8 +65,9 @@ type Report struct {
 
 // Options configures doctor execution (allowing clean unit testing).
 type Options struct {
-	GrabBinary string // optional explicit path override
-	Strict     bool
+	GrabBinary       string // optional explicit path override
+	Strict           bool
+	ghAuthStatusFunc func(ctx context.Context) ([]byte, error) // optional override for deterministic unit tests
 }
 
 var (
@@ -99,6 +100,9 @@ func Run(workspaceDir string, opts Options) (*Report, error) {
 
 	// 2. Optional companion runtimes (Docker / Node informational)
 	rep.Checks = append(rep.Checks, checkOptionalTools())
+
+	// 2b. GitHub CLI (gh) auth & token scope check
+	rep.Checks = append(rep.Checks, CheckGitHubCLIAuth(opts))
 
 	// 3. Manifest + Dependencies & Version Compatibility + Lockfile verification
 	m, manifestCheck := checkManifest(realRoot)
@@ -316,6 +320,94 @@ func checkOptionalTools() CheckItem {
 		Title:        "Optional Container / JS Tooling",
 		PlainEnglish: msg,
 	}
+}
+
+// CheckGitHubCLIAuth verifies that `gh` is authenticated and holds `repo`, `workflow`, and `delete_repo` scopes
+// without printing or logging any secret tokens.
+func CheckGitHubCLIAuth(opts Options) CheckItem {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	var out []byte
+	var err error
+	if opts.ghAuthStatusFunc != nil {
+		out, err = opts.ghAuthStatusFunc(ctx)
+	} else {
+		ghPath, lookErr := exec.LookPath("gh")
+		if lookErr != nil {
+			return CheckItem{
+				ID:           "runtime.github_cli",
+				Status:       StatusWarning,
+				Title:        "GitHub CLI (gh) Auth & Scopes",
+				PlainEnglish: "GitHub CLI (gh) was not found on PATH; multi-repo cleanup and release tasks require gh.",
+				Remediation:  "Install GitHub CLI (gh), run 'gh auth login -h github.com', and run 'gh auth refresh -h github.com -s delete_repo'.",
+			}
+		}
+		cmd := exec.CommandContext(ctx, ghPath, "auth", "status")
+		out, err = cmd.CombinedOutput()
+	}
+
+	outStr := string(out)
+	lower := strings.ToLower(outStr)
+	if err != nil || strings.Contains(lower, "not logged into") || strings.Contains(lower, "no github hosts") {
+		return CheckItem{
+			ID:           "runtime.github_cli",
+			Status:       StatusWarning,
+			Title:        "GitHub CLI (gh) Auth & Scopes",
+			PlainEnglish: "GitHub CLI (gh) is not authenticated for github.com.",
+			Remediation:  "Run 'gh auth login -h github.com' and 'gh auth refresh -h github.com -s delete_repo' before any multi-repo cleanup or release task.",
+		}
+	}
+
+	scopes := parseGHScopes(outStr)
+	required := []string{"repo", "workflow", "delete_repo"}
+	var missing []string
+	for _, req := range required {
+		if !scopes[req] {
+			missing = append(missing, req)
+		}
+	}
+	if len(missing) > 0 {
+		remediation := "Run 'gh auth refresh -h github.com -s delete_repo' before any multi-repo cleanup or release task."
+		if !scopes["repo"] || !scopes["workflow"] {
+			remediation = "Run 'gh auth refresh -h github.com -s delete_repo' (and ensure missing scopes: 'gh auth refresh -h github.com -s " + strings.Join(missing, ",") + "') before any multi-repo cleanup or release task."
+		}
+		return CheckItem{
+			ID:           "runtime.github_cli",
+			Status:       StatusWarning,
+			Title:        "GitHub CLI (gh) Auth & Scopes",
+			PlainEnglish: fmt.Sprintf("GitHub CLI (gh) is authenticated, but is missing required token scope(s): %s.", strings.Join(missing, ", ")),
+			Remediation:  remediation,
+		}
+	}
+
+	return CheckItem{
+		ID:           "runtime.github_cli",
+		Status:       StatusPass,
+		Title:        "GitHub CLI (gh) Auth & Scopes",
+		PlainEnglish: "GitHub CLI (gh) is authenticated with required scopes (repo, workflow, delete_repo).",
+	}
+}
+
+func parseGHScopes(out string) map[string]bool {
+	scopes := make(map[string]bool)
+	for _, line := range strings.Split(out, "\n") {
+		lower := strings.ToLower(line)
+		idx := strings.Index(lower, "token scopes:")
+		if idx < 0 {
+			continue
+		}
+		rest := line[idx+len("token scopes:"):]
+		for _, part := range strings.Split(rest, ",") {
+			s := strings.TrimSpace(part)
+			s = strings.Trim(s, `'"`)
+			s = strings.TrimSpace(s)
+			if s != "" {
+				scopes[s] = true
+			}
+		}
+	}
+	return scopes
 }
 
 func checkManifest(realRoot string) (*manifest.Manifest, CheckItem) {

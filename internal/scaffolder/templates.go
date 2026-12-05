@@ -773,11 +773,16 @@ func main() {
 }
 
 func renderAgentsMD() []byte {
-	return []byte(`<!-- What this file does: Instructs coding agents to generate numbered Vibe PDF run summaries after each milestone. -->
-<!-- What happens if deleted: Automated coding agents will not receive the project-level reminder to emit specifications/VIBE-RUN-SUMMARY-*.pdf. -->
+	return []byte(`<!-- What this file does: Instructs coding agents to generate numbered Vibe PDF run summaries after each milestone and enforce GitHub metadata and release parity. -->
+<!-- What happens if deleted: Automated coding agents will not receive project-level reminders for Vibe PDF summaries or GitHub release parity. -->
 # Project run reports
 
 After every prompt run or roadmap phase, pipe a UTF-8 summary into ` + "`grab report pdf`" + ` from the project root. Use a first-level heading for the title and second-level headings for changes, user impact, verification, and remaining work. Check the resulting numbered PDF in specifications/.
+
+## GitHub Metadata & Release Parity Rule
+
+1. Whenever a product or repository is renamed, update local code/docs **and** sync the GitHub repository slug (` + "`gh repo rename`" + `), GitHub "About" description (` + "`gh repo edit`" + `), and existing GitHub Release titles (` + "`gh release edit`" + `).
+2. Whenever a version release is approved, verify ` + "`SHA256SUMS.txt`" + ` in ` + "`dist/v<version>*`" + ` (ignoring ` + "`dist/verify-*`" + `), push the annotated ` + "`v<version>`" + ` Git tag, and publish the official ` + "`gh release create v<version>`" + ` with all installers, binaries, bundles, and ` + "`SHA256SUMS.txt`" + ` attached.
 `)
 }
 
