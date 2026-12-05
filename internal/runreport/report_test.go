@@ -95,3 +95,102 @@ func TestStructuredStandardSummaryAndValidation(t *testing.T) {
 		t.Fatalf("expected strict-standard exit 0 on complete summary, got %d (%s)", code, errBuf.String())
 	}
 }
+
+func TestCompatibilityBadgesAndSanitization(t *testing.T) {
+	// Verify UTF-8 punctuation normalization eliminates mojibake sources.
+	dirty := "Title — Sub–title → Result • Bullet ‘quote’ “double” …"
+	got := sanitizePDFText(dirty)
+	want := "Title - Sub-title -> Result * Bullet 'quote' \"double\" ..."
+	if got != want {
+		t.Fatalf("sanitizePDFText mismatch:\n got: %q\nwant: %q", got, want)
+	}
+	if mojibake := sanitizePDFText("Before â€” After â†’ Next â€¢ Item"); mojibake != "Before - After -> Next * Item" {
+		t.Fatalf("mojibake cleanup failed: %q", mojibake)
+	}
+
+	// Verify badge extraction for all three tiers + alias.
+	cases := []struct {
+		input      string
+		wantPrefix string
+		wantLabel  string
+		wantRGB    [3]int
+		wantRest   string
+	}{
+		{
+			input:      "GrabLab CMS [COMPATIBLE]: Zero changes required.",
+			wantPrefix: "GrabLab CMS",
+			wantLabel:  "COMPATIBLE",
+			wantRGB:    [3]int{21, 128, 61},
+			wantRest:   "Zero changes required.",
+		},
+		{
+			input:      "GrexBuilder [SLIGHTLY COMPATIBLE] (v1.2.0): Backwards compatible, minor upgrade optional.",
+			wantPrefix: "GrexBuilder",
+			wantLabel:  "SLIGHTLY COMPATIBLE",
+			wantRGB:    [3]int{180, 83, 9},
+			wantRest:   "(v1.2.0): Backwards compatible, minor upgrade optional.",
+		},
+		{
+			input:      "Grex AI [UPGRADE RECOMMENDED]: Benefits from new MCP tools.",
+			wantPrefix: "Grex AI",
+			wantLabel:  "UPGRADE RECOMMENDED",
+			wantRGB:    [3]int{180, 83, 9},
+			wantRest:   "Benefits from new MCP tools.",
+		},
+		{
+			input:      "GRAB [UPGRADE REQUIRED] (v1.3.0): Required for pill badge rendering.",
+			wantPrefix: "GRAB",
+			wantLabel:  "UPGRADE REQUIRED",
+			wantRGB:    [3]int{185, 28, 28},
+			wantRest:   "(v1.3.0): Required for pill badge rendering.",
+		},
+	}
+	for _, tc := range cases {
+		prefix, badge, rest, ok := extractCompatibilityBadge(tc.input)
+		if !ok {
+			t.Fatalf("expected badge match for %q", tc.input)
+		}
+		if prefix != tc.wantPrefix || badge.Label != tc.wantLabel || [3]int{badge.R, badge.G, badge.B} != tc.wantRGB || rest != tc.wantRest {
+			t.Fatalf("badge parse mismatch for %q: got (%q, %+v, %q)", tc.input, prefix, badge, rest)
+		}
+	}
+
+	// Verify BuildSummaryMarkdown and PDF generation with all three badge tiers.
+	dir := t.TempDir()
+	spec := RunSummarySpec{
+		Title: "Badge & Sanitization Verification — GRAB → PDF",
+		TechnicalChanges: []string{
+			"Added rounded pill badges in internal/runreport/report.go.",
+		},
+		VerificationGates: []string{
+			"CGO_ENABLED=0 go test -count=1 ./internal/runreport PASS",
+		},
+		PlainEnglishHeadline: "Run summaries now render color-coded compatibility pills with zero mojibake.",
+		WhatChanged: []string{
+			"Green, amber, and red badges highlight upgrade requirements at a glance.",
+		},
+		RealWorldUserExample: "A project owner opens VIBE-RUN-SUMMARY-008.pdf and sees immediately which layers are ready.",
+		EcosystemLayers: []EcosystemLayerImpact{
+			{Layer: "GRAB", Status: StatusUpgradeRequired, VersionNote: "v1.3.0", Impact: "Provides pill badge renderer."},
+			{Layer: "GrabLab CMS", Status: StatusCompatible, Impact: "Works with zero changes."},
+			{Layer: "GrexBuilder", Status: StatusSlightlyCompatible, VersionNote: "v1.1.0", Impact: "Optional minor upgrade."},
+		},
+	}
+	md, err := BuildSummaryMarkdown(spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, token := range []string{"[UPGRADE REQUIRED]", "[COMPATIBLE]", "[SLIGHTLY COMPATIBLE]"} {
+		if !strings.Contains(md, token) {
+			t.Fatalf("expected markdown to contain %s, got:\n%s", token, md)
+		}
+	}
+	pdfPath, err := GenerateSummary(dir, spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(pdfPath)
+	if err != nil || !strings.HasPrefix(string(raw), "%PDF-") {
+		t.Fatalf("expected valid PDF at %s: %v", pdfPath, err)
+	}
+}

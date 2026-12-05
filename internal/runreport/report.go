@@ -17,9 +17,21 @@ import (
 	"golang.org/x/image/font/gofont/goregular"
 )
 
+const (
+	// StatusCompatible marks a neighboring layer that works with zero changes required (green badge).
+	StatusCompatible = "COMPATIBLE"
+	// StatusSlightlyCompatible marks a layer that works in backwards-compatible mode but benefits from a minor upgrade (amber badge).
+	StatusSlightlyCompatible = "SLIGHTLY COMPATIBLE"
+	// StatusUpgradeRecommended is an alias for StatusSlightlyCompatible (amber badge).
+	StatusUpgradeRecommended = "UPGRADE RECOMMENDED"
+	// StatusUpgradeRequired marks a neighboring layer that must be upgraded for compatibility (red badge).
+	StatusUpgradeRequired = "UPGRADE REQUIRED"
+)
+
 // EcosystemLayerImpact describes how a neighboring Urbanspress ecosystem layer interacts with the milestone changes.
 type EcosystemLayerImpact struct {
 	Layer           string
+	Status          string
 	Impact          string
 	UpgradeRequired bool
 	VersionNote     string
@@ -132,14 +144,12 @@ func BuildSummaryMarkdown(spec RunSummarySpec) (string, error) {
 		if name == "" {
 			continue
 		}
-		upgradeStatus := "No upgrade required (100% compatible)"
-		if layer.UpgradeRequired {
-			upgradeStatus = "Upgrade recommended/required"
-		}
+		badgeToken := resolveLayerBadgeToken(layer)
 		if note := strings.TrimSpace(layer.VersionNote); note != "" {
-			upgradeStatus += " (" + note + ")"
+			fmt.Fprintf(&b, "- **%s** %s (%s): %s\n", name, badgeToken, note, strings.TrimSpace(layer.Impact))
+		} else {
+			fmt.Fprintf(&b, "- **%s** %s: %s\n", name, badgeToken, strings.TrimSpace(layer.Impact))
 		}
-		fmt.Fprintf(&b, "- **%s** — %s: %s\n", name, upgradeStatus, strings.TrimSpace(layer.Impact))
 	}
 
 	if len(spec.RemainingWork) > 0 {
@@ -285,6 +295,7 @@ func renderPDFToTemp(dir, body string) (string, string, error) {
 	})
 	pdf.AddPage()
 
+	inEcosystemSection := false
 	for _, rawLine := range strings.Split(body, "\n") {
 		line := strings.TrimSpace(rawLine)
 		if line == "---" {
@@ -298,7 +309,7 @@ func renderPDFToTemp(dir, body string) (string, string, error) {
 
 		switch {
 		case strings.HasPrefix(line, "# "):
-			title := stripInlineMarkdown(strings.TrimPrefix(line, "# "))
+			title := sanitizePDFText(stripInlineMarkdown(strings.TrimPrefix(line, "# ")))
 			pdf.SetTextColor(15, 23, 42)
 			pdf.SetFont("Go", "B", 20)
 			pdf.MultiCell(0, 9.5, title, "", "L", false)
@@ -313,7 +324,8 @@ func renderPDFToTemp(dir, body string) (string, string, error) {
 				pdf.AddPage()
 			}
 			pdf.Ln(3)
-			heading := stripInlineMarkdown(strings.TrimPrefix(line, "## "))
+			heading := sanitizePDFText(stripInlineMarkdown(strings.TrimPrefix(line, "## ")))
+			inEcosystemSection = strings.Contains(strings.ToLower(heading), "ecosystem layer impact")
 			pdf.SetTextColor(0, 93, 93)
 			pdf.SetFont("Go", "B", 13.5)
 			pdf.MultiCell(0, 6.8, heading, "", "L", false)
@@ -324,20 +336,26 @@ func renderPDFToTemp(dir, body string) (string, string, error) {
 				pdf.AddPage()
 			}
 			pdf.Ln(1.5)
-			sub := stripInlineMarkdown(strings.TrimPrefix(line, "### "))
+			sub := sanitizePDFText(stripInlineMarkdown(strings.TrimPrefix(line, "### ")))
 			pdf.SetTextColor(15, 23, 42)
 			pdf.SetFont("Go", "B", 11.2)
 			pdf.MultiCell(0, 5.8, sub, "", "L", false)
 
 		case strings.HasPrefix(line, "- ") || strings.HasPrefix(line, "* "):
-			item := stripInlineMarkdown(strings.TrimSpace(line[2:]))
+			item := sanitizePDFText(stripInlineMarkdown(strings.TrimSpace(line[2:])))
+			if inEcosystemSection {
+				if prefix, badge, rest, ok := extractCompatibilityBadge(item); ok {
+					renderBadgeBullet(pdf, prefix, badge, rest)
+					continue
+				}
+			}
 			pdf.SetTextColor(37, 52, 60)
 			pdf.SetFont("Go", "", 10.5)
 			pdf.SetX(24)
-			pdf.MultiCell(0, 5.2, "•  "+item, "", "L", false)
+			pdf.MultiCell(0, 5.2, "-  "+item, "", "L", false)
 
 		default:
-			clean := stripInlineMarkdown(line)
+			clean := sanitizePDFText(stripInlineMarkdown(line))
 			pdf.SetTextColor(37, 52, 60)
 			if strings.HasPrefix(clean, "What Changed:") || strings.HasPrefix(clean, "Real-World User Example:") {
 				pdf.SetFont("Go", "B", 10.8)
@@ -374,6 +392,125 @@ func stripInlineMarkdown(s string) string {
 	s = strings.ReplaceAll(s, "**", "")
 	s = strings.ReplaceAll(s, "`", "")
 	return strings.TrimSpace(s)
+}
+
+var pdfPunctuationReplacer = strings.NewReplacer(
+	"\u2014", "-",
+	"\u2013", "-",
+	"\u2192", "->",
+	"\u2190", "<-",
+	"\u2022", "*",
+	"\u2018", "'",
+	"\u2019", "'",
+	"\u201c", "\"",
+	"\u201d", "\"",
+	"\u2026", "...",
+	"\u00a0", " ",
+	"â€”", "-",
+	"â€“", "-",
+	"â†’", "->",
+	"â€¢", "*",
+	"â€˜", "'",
+	"â€™", "'",
+	"â€œ", "\"",
+	"â€¦", "...",
+)
+
+// sanitizePDFText normalizes UTF-8 punctuation to ASCII equivalents so fpdf never emits mojibake characters.
+func sanitizePDFText(s string) string {
+	return pdfPunctuationReplacer.Replace(s)
+}
+
+type compatBadge struct {
+	Token string
+	Label string
+	R     int
+	G     int
+	B     int
+}
+
+var compatBadges = []compatBadge{
+	{Token: "[COMPATIBLE]", Label: "COMPATIBLE", R: 21, G: 128, B: 61},
+	{Token: "[SLIGHTLY COMPATIBLE]", Label: "SLIGHTLY COMPATIBLE", R: 180, G: 83, B: 9},
+	{Token: "[UPGRADE RECOMMENDED]", Label: "UPGRADE RECOMMENDED", R: 180, G: 83, B: 9},
+	{Token: "[UPGRADE REQUIRED]", Label: "UPGRADE REQUIRED", R: 185, G: 28, B: 28},
+}
+
+func resolveLayerBadgeToken(layer EcosystemLayerImpact) string {
+	norm := strings.ToUpper(strings.Trim(strings.TrimSpace(layer.Status), "[]"))
+	switch norm {
+	case StatusCompatible:
+		return "[COMPATIBLE]"
+	case StatusSlightlyCompatible:
+		return "[SLIGHTLY COMPATIBLE]"
+	case StatusUpgradeRecommended:
+		return "[UPGRADE RECOMMENDED]"
+	case StatusUpgradeRequired:
+		return "[UPGRADE REQUIRED]"
+	default:
+		if layer.UpgradeRequired {
+			return "[UPGRADE REQUIRED]"
+		}
+		return "[COMPATIBLE]"
+	}
+}
+
+func extractCompatibilityBadge(item string) (string, compatBadge, string, bool) {
+	upper := strings.ToUpper(item)
+	bestIdx := -1
+	var best compatBadge
+	for _, b := range compatBadges {
+		if idx := strings.Index(upper, b.Token); idx >= 0 && (bestIdx == -1 || idx < bestIdx) {
+			bestIdx = idx
+			best = b
+		}
+	}
+	if bestIdx < 0 {
+		return "", compatBadge{}, "", false
+	}
+	prefix := strings.TrimSpace(strings.TrimRight(item[:bestIdx], " -:"))
+	rest := strings.TrimSpace(strings.TrimLeft(item[bestIdx+len(best.Token):], " -:"))
+	return prefix, best, rest, true
+}
+
+func renderBadgeBullet(pdf *fpdf.Fpdf, prefix string, badge compatBadge, rest string) {
+	if pdf.GetY() > 262 {
+		pdf.AddPage()
+	}
+	y := pdf.GetY()
+	x := 24.0
+	if prefix != "" {
+		pdf.SetFont("Go", "B", 10.2)
+		pdf.SetTextColor(15, 23, 42)
+		label := "-  " + prefix
+		w := pdf.GetStringWidth(label) + 1.5
+		pdf.SetXY(x, y)
+		pdf.CellFormat(w, 5.4, label, "", 0, "L", false, 0, "")
+		x += w + 1.5
+	}
+
+	pdf.SetFont("Go", "B", 7.6)
+	pillW := pdf.GetStringWidth(badge.Label) + 5.2
+	pillH := 4.4
+	if x+pillW > 188 {
+		y += 5.6
+		x = 28.0
+	}
+	pillY := y + 0.5
+	pdf.SetFillColor(badge.R, badge.G, badge.B)
+	pdf.RoundedRect(x, pillY, pillW, pillH, 1.8, "1234", "F")
+	pdf.SetXY(x, pillY)
+	pdf.SetTextColor(255, 255, 255)
+	pdf.CellFormat(pillW, pillH, badge.Label, "", 0, "C", false, 0, "")
+
+	pdf.SetY(y + 5.6)
+	if rest != "" {
+		pdf.SetX(28)
+		pdf.SetFont("Go", "", 10.0)
+		pdf.SetTextColor(37, 52, 60)
+		pdf.MultiCell(0, 5.0, rest, "", "L", false)
+	}
+	pdf.Ln(1.2)
 }
 
 func copyFileExclusive(src, dest string) error {

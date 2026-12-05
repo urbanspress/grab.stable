@@ -785,7 +785,7 @@ Every ` + "`VIBE-RUN-SUMMARY-XXX.pdf`" + ` generated across any repository MUST 
 
 1. **## Technical Changes & Verification Gates** — List files added/modified and exact test/build/vet suites passed.
 2. **## What This Means for Users & Everyday Examples** — Start with a plain-English headline summarizing the milestone's real-world leap, followed by **` + "`What Changed:`" + `** and **` + "`Real-World User Example:`" + `** subsections in clear, non-technical language.
-3. **## Ecosystem Layer Impact & Upgrade Guide** — State how neighboring ecosystem layers (` + "`GrabLab CMS`" + `, ` + "`GrexBuilder`" + `, ` + "`Grex AI`" + `, ` + "`DataGrab`" + `, ` + "`GRAB`" + `) benefit from or interact with the changes, and explicitly state whether users need to upgrade any neighboring layer version.
+3. **## Ecosystem Layer Impact & Upgrade Guide** - State how neighboring ecosystem layers (` + "`GrabLab CMS`" + `, ` + "`GrexBuilder`" + `, ` + "`Grex AI`" + `, ` + "`DataGrab`" + `, ` + "`GRAB`" + `) benefit from or interact with the changes, and explicitly tag EVERY layer with one of the three color-coded status badges: ` + "`[COMPATIBLE]`" + ` (Green: zero changes required), ` + "`[SLIGHTLY COMPATIBLE]`" + ` (Amber: backwards-compatible, minor upgrade recommended), or ` + "`[UPGRADE REQUIRED]`" + ` (Red: upgrade required for compatibility).
 
 ## GitHub Metadata & Release Parity Rule
 
