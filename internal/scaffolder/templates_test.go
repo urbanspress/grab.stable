@@ -10,6 +10,16 @@ import (
 func TestRenderAgentsMD_IncludesGitHubMetadataAndReleaseParityRule(t *testing.T) {
 	rendered := string(renderAgentsMD())
 	required := []string{
+		"Permanent VIBE-RUN-SUMMARY-XXX.pdf Standard",
+		"Technical Changes & Verification Gates",
+		"What This Means for Users & Everyday Examples",
+		"What Changed:",
+		"Real-World User Example:",
+		"Ecosystem Layer Impact & Upgrade Guide",
+		"GrabLab CMS",
+		"GrexBuilder",
+		"Grex AI",
+		"DataGrab",
 		"GitHub Metadata & Release Parity Rule",
 		"gh repo rename",
 		"gh repo edit",

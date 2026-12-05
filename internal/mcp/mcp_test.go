@@ -4,6 +4,9 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"image"
+	"image/color"
+	"image/png"
 	"os"
 	"path/filepath"
 	"strings"
@@ -98,8 +101,8 @@ func TestMCPProtocolLifecycleAndErrors(t *testing.T) {
 	}
 	toolsRes := r3.Result.(map[string]any)
 	tools := toolsRes["tools"].([]any)
-	if len(tools) != 5 {
-		t.Fatalf("expected 5 MCP tools, got %d", len(tools))
+	if len(tools) != 8 {
+		t.Fatalf("expected 8 MCP tools, got %d", len(tools))
 	}
 	if r4.Error == nil || r4.Error.Code != -32601 {
 		t.Fatalf("expected -32601 for unknown method, got %+v", r4.Error)
@@ -291,5 +294,117 @@ func TestMCPToolsEndToEnd(t *testing.T) {
 	checkScaf, isErr := callTool(t, s, 9, "grab_check", map[string]any{"file": "scaffolded/server.grab"})
 	if isErr || checkScaf["ok"] != true {
 		t.Fatalf("scaffolded app did not pass grab_check: %v", checkScaf)
+	}
+}
+
+func TestMCPMilestone3ATools_InspectDryRunAndPalette(t *testing.T) {
+	ws := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(ws, "src"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(ws, "templates"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(ws, "src", "app.grab"), []byte("use server\n\nroute \"GET\" \"/\"\n  give back server.html using \"../templates/home.grab.html\", record {title: \"Shop\"}\nend\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(ws, "templates", "home.grab.html"), []byte("<!doctype html>\n<html lang=\"en\"><body><main><h1>{title}</h1></main></body></html>\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	// Build a PNG screenshot in workspace
+	img := image.NewRGBA(image.Rect(0, 0, 24, 24))
+	for y := 0; y < 24; y++ {
+		for x := 0; x < 24; x++ {
+			if y < 8 {
+				img.Set(x, y, color.RGBA{R: 4, G: 120, B: 87, A: 255})
+			} else {
+				img.Set(x, y, color.RGBA{R: 248, G: 250, B: 252, A: 255})
+			}
+		}
+	}
+	var pngBuf bytes.Buffer
+	if err := png.Encode(&pngBuf, img); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(ws, "brand.png"), pngBuf.Bytes(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	// Read-only server allows inspect_stack, dry_run verify, and dry-run palette extraction,
+	// while denying write mutations with GRAB-E401.
+	roSrv, err := NewServer(Config{Workspace: ws, AllowWrite: false})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	stackRes, isErr := callTool(t, roSrv, 10, "grab_inspect_stack", map[string]any{
+		"question": "Is my system built for subscription handling?",
+		"proposed_files": []map[string]any{
+			{"rel_path": "templates/bad.grab.html", "action": "create", "content": "<main><div>Bad</div></main>\n"},
+		},
+	})
+	if isErr {
+		t.Fatalf("grab_inspect_stack failed: %v", stackRes)
+	}
+	qa := stackRes["question_answer"].(map[string]any)
+	if qa["domain"] != "subscriptions" || qa["verdict"] != "Not Built" {
+		t.Fatalf("unexpected question_answer: %v", qa)
+	}
+	br := stackRes["blast_radius"].(map[string]any)
+	if br["severity"] != "Blocked" || br["apply_eligible"] != false {
+		t.Fatalf("expected Blocked blast radius for <div>, got %v", br)
+	}
+
+	dryRes, isErr := callTool(t, roSrv, 11, "grab_dry_run_verify", map[string]any{
+		"proposed_files": []map[string]any{
+			{"rel_path": "templates/about.grab.html", "action": "create", "content": "<main><h1>About</h1></main>\n"},
+		},
+	})
+	if isErr || dryRes["ok"] != true || dryRes["apply_eligible"] != true {
+		t.Fatalf("grab_dry_run_verify failed: isErr=%v %v", isErr, dryRes)
+	}
+
+	// Default-deny write in read-only mode for apply_with_snapshot and palette write=true
+	deniedApply, isErr := callTool(t, roSrv, 12, "grab_dry_run_verify", map[string]any{
+		"action":         "apply_with_snapshot",
+		"proposed_files": []map[string]any{{"rel_path": "templates/about.grab.html", "action": "create", "content": "<main><h1>About</h1></main>\n"}},
+	})
+	if !isErr || deniedApply["error"].(map[string]any)["code"] != "GRAB-E401" {
+		t.Fatalf("expected GRAB-E401 on read-only apply_with_snapshot, got %v", deniedApply)
+	}
+	deniedPal, isErr := callTool(t, roSrv, 13, "grab_extract_palette", map[string]any{
+		"image_path": "brand.png",
+		"write":      true,
+	})
+	if !isErr || deniedPal["error"].(map[string]any)["code"] != "GRAB-E401" {
+		t.Fatalf("expected GRAB-E401 on read-only palette write, got %v", deniedPal)
+	}
+
+	// Write-enabled server extracts palette and writes tokens.css behind SHA-256 snapshot, then restores.
+	rwSrv, err := NewServer(Config{Workspace: ws, AllowWrite: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	palRes, isErr := callTool(t, rwSrv, 14, "grab_extract_palette", map[string]any{
+		"image_path": "brand.png",
+		"target_aaa": true,
+		"write":      true,
+		"target":     "public/grex/tokens.css",
+	})
+	if isErr || palRes["written"] != true {
+		t.Fatalf("grab_extract_palette write failed: isErr=%v %v", isErr, palRes)
+	}
+	snapID := palRes["snapshot"].(map[string]any)["snapshot_id"].(string)
+
+	restRes, isErr := callTool(t, rwSrv, 15, "grab_dry_run_verify", map[string]any{
+		"action":      "snapshot_restore",
+		"snapshot_id": snapID,
+	})
+	if isErr || restRes["restored"] != true || restRes["post_check_ok"] != true {
+		t.Fatalf("snapshot_restore failed: isErr=%v %v", isErr, restRes)
+	}
+	if _, err := os.Stat(filepath.Join(ws, "public", "grex", "tokens.css")); !os.IsNotExist(err) {
+		t.Fatalf("expected newly created tokens.css to be removed after snapshot_restore")
 	}
 }

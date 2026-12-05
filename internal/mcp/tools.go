@@ -2,6 +2,8 @@ package mcp
 
 import (
 	"bytes"
+	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -15,6 +17,7 @@ import (
 	"grab/internal/interpreter"
 	"grab/internal/parser"
 	"grab/internal/platform"
+	"grab/internal/sandbox"
 	"grab/internal/template"
 )
 
@@ -120,6 +123,79 @@ func toolDefinitions() []toolDef {
 				},
 			},
 		},
+		{
+			Name:        "grab_inspect_stack",
+			Description: "Perform a strictly read-only 4-layer stack inspection (OS system-audit.json, Go/Grisp routes, PostgreSQL/SQLite schema compliance, .grab.html/tokens.css), capability readiness diagnosis, and plain-English blast-radius report.",
+			InputSchema: map[string]any{
+				"type":                 "object",
+				"additionalProperties": false,
+				"properties": map[string]any{
+					"question": map[string]any{"type": "string", "description": "Optional readiness question (e.g. 'Is my system built for subscription handling?')"},
+					"proposed_files": map[string]any{
+						"type":        "array",
+						"description": "Optional candidate file changes to evaluate for blast-radius & feature-loss warnings",
+						"items": map[string]any{
+							"type":                 "object",
+							"additionalProperties": false,
+							"required":             []string{"rel_path"},
+							"properties": map[string]any{
+								"rel_path": map[string]any{"type": "string"},
+								"action":   map[string]any{"type": "string", "enum": []string{"create", "modify", "delete"}},
+								"content":  map[string]any{"type": "string"},
+							},
+						},
+					},
+				},
+			},
+		},
+		{
+			Name:        "grab_dry_run_verify",
+			Description: "Clone candidate changes into an isolated os.MkdirTemp(0700) sandbox to run grab check, grab format parity, DOM/WCAG audit, .up.sql/.down.sql reversibility, and go test; or manage SHA-256 + .down.sql snapshots (mutations require --allow-write).",
+			InputSchema: map[string]any{
+				"type":                 "object",
+				"additionalProperties": false,
+				"properties": map[string]any{
+					"action":                      map[string]any{"type": "string", "enum": []string{"verify", "apply_with_snapshot", "snapshot_list", "snapshot_restore"}},
+					"check_format_parity":         map[string]any{"type": "boolean", "description": "Verify byte-for-byte grab format parity (default true)"},
+					"run_go_test":                 map[string]any{"type": "boolean", "description": "Run CGO_ENABLED=0 go test -count=1 ./... inside sandbox"},
+					"skip_dom_check":              map[string]any{"type": "boolean", "description": "Skip .grab.html / tokens.css DOM and WCAG checks"},
+					"summary":                     map[string]any{"type": "string", "description": "Human-readable snapshot summary for apply_with_snapshot"},
+					"down_sql":                    map[string]any{"type": "string", "description": "Rollback SQL to store in rollback.down.sql"},
+					"up_sql":                      map[string]any{"type": "string", "description": "Forward SQL for workspace-confined SQLite apply"},
+					"sqlite_db_path":              map[string]any{"type": "string", "description": "Workspace-relative SQLite database path"},
+					"snapshot_id":                 map[string]any{"type": "string", "description": "Snapshot ID for snapshot_restore"},
+					"force_overwrite_human_edits": map[string]any{"type": "boolean", "description": "Allow restoring over post-snapshot manual edits"},
+					"proposed_files": map[string]any{
+						"type": "array",
+						"items": map[string]any{
+							"type":                 "object",
+							"additionalProperties": false,
+							"required":             []string{"rel_path"},
+							"properties": map[string]any{
+								"rel_path": map[string]any{"type": "string"},
+								"action":   map[string]any{"type": "string", "enum": []string{"create", "modify", "delete"}},
+								"content":  map[string]any{"type": "string"},
+							},
+						},
+					},
+				},
+			},
+		},
+		{
+			Name:        "grab_extract_palette",
+			Description: "Decode a PNG, JPEG, or WebP UI screenshot offline via golang.org/x/image (CGO_ENABLED=0) to extract dominant brand colors and emit a WCAG AA/AAA-verified tokens.css palette. Writing requires --allow-write.",
+			InputSchema: map[string]any{
+				"type":                 "object",
+				"additionalProperties": false,
+				"properties": map[string]any{
+					"image_path":   map[string]any{"type": "string", "description": "Workspace-relative PNG, JPEG, or WebP screenshot path"},
+					"image_base64": map[string]any{"type": "string", "description": "Optional base64-encoded PNG, JPEG, or WebP bytes"},
+					"target_aaa":   map[string]any{"type": "boolean", "description": "Target WCAG AAA (>= 7.0:1) instead of WCAG AA (>= 4.5:1)"},
+					"write":        map[string]any{"type": "boolean", "description": "Atomically write tokens.css behind a pre-mutation SHA-256 snapshot (requires --allow-write)"},
+					"target":       map[string]any{"type": "string", "description": "Optional workspace-relative CSS destination (defaults to public/grex/tokens.css)"},
+				},
+			},
+		},
 	}
 }
 
@@ -189,6 +265,12 @@ func (s *Server) dispatchTool(name string, rawArgs json.RawMessage) (map[string]
 		return s.callGrabInspectSchema(rawArgs)
 	case "grab_scaffold":
 		return s.callGrabScaffold(rawArgs)
+	case "grab_inspect_stack":
+		return s.callGrabInspectStack(rawArgs)
+	case "grab_dry_run_verify":
+		return s.callGrabDryRunVerify(rawArgs)
+	case "grab_extract_palette":
+		return s.callGrabExtractPalette(rawArgs)
 	default:
 		return nil, &rpcError{Code: -32602, Message: "unknown tool: " + name}
 	}
@@ -922,4 +1004,198 @@ func isSafeIdent(s string) bool {
 		}
 	}
 	return true
+}
+
+func (s *Server) callGrabInspectStack(rawArgs json.RawMessage) (map[string]any, *rpcError) {
+	var args struct {
+		Question      string                 `json:"question"`
+		ProposedFiles []sandbox.ProposedFile `json:"proposed_files"`
+	}
+	if rpcErr := decodeToolArgs(rawArgs, &args); rpcErr != nil {
+		return nil, rpcErr
+	}
+	rep, err := sandbox.InspectStack(context.Background(), sandbox.InspectStackRequest{
+		Workspace:     s.workspaceRoot,
+		Question:      args.Question,
+		ProposedFiles: args.ProposedFiles,
+	})
+	if err != nil {
+		return toolErrorResult(err)
+	}
+	return toolJSONResult(rep, false)
+}
+
+func (s *Server) callGrabDryRunVerify(rawArgs json.RawMessage) (map[string]any, *rpcError) {
+	var args struct {
+		Action                   string                 `json:"action"`
+		CheckFormatParity        *bool                  `json:"check_format_parity"`
+		RunGoTest                bool                   `json:"run_go_test"`
+		SkipDOMCheck             bool                   `json:"skip_dom_check"`
+		Summary                  string                 `json:"summary"`
+		DownSQL                  string                 `json:"down_sql"`
+		UpSQL                    string                 `json:"up_sql"`
+		SQLiteDBPath             string                 `json:"sqlite_db_path"`
+		SnapshotID               string                 `json:"snapshot_id"`
+		ForceOverwriteHumanEdits bool                   `json:"force_overwrite_human_edits"`
+		ProposedFiles            []sandbox.ProposedFile `json:"proposed_files"`
+	}
+	if rpcErr := decodeToolArgs(rawArgs, &args); rpcErr != nil {
+		return nil, rpcErr
+	}
+
+	action := strings.ToLower(strings.TrimSpace(args.Action))
+	if action == "" {
+		action = "verify"
+	}
+
+	switch action {
+	case "verify":
+		checkParity := true
+		if args.CheckFormatParity != nil {
+			checkParity = *args.CheckFormatParity
+		}
+		rep, err := sandbox.VerifyDryRun(context.Background(), sandbox.DryRunRequest{
+			Workspace:         s.workspaceRoot,
+			ProposedFiles:     args.ProposedFiles,
+			CheckFormatParity: checkParity,
+			RunGoTest:         args.RunGoTest,
+			SkipDOMCheck:      args.SkipDOMCheck,
+		})
+		if err != nil {
+			return toolErrorResult(err)
+		}
+		return toolJSONResult(rep, false)
+
+	case "snapshot_list":
+		snaps, err := sandbox.ListSnapshots(s.workspaceRoot)
+		if err != nil {
+			return toolErrorResult(err)
+		}
+		return toolJSONResult(map[string]any{
+			"snapshots": snaps,
+		}, false)
+
+	case "apply_with_snapshot":
+		if !s.cfg.AllowWrite {
+			return toolErrorResult(fmt.Errorf("GRAB-E401: write access denied; start grab mcp with --allow-write"))
+		}
+		if len(args.ProposedFiles) == 0 {
+			return nil, &rpcError{Code: -32602, Message: "proposed_files is required for apply_with_snapshot"}
+		}
+		res, err := sandbox.ApplyWithSnapshot(context.Background(), sandbox.ApplyRequest{
+			Workspace:     s.workspaceRoot,
+			Summary:       args.Summary,
+			ProposedFiles: args.ProposedFiles,
+			DownSQL:       args.DownSQL,
+			UpSQL:         args.UpSQL,
+			SQLiteDBPath:  args.SQLiteDBPath,
+			RunGoTest:     args.RunGoTest,
+		})
+		if err != nil {
+			if res != nil && res.DryRun != nil {
+				return toolJSONResult(map[string]any{
+					"ok":      false,
+					"error":   err.Error(),
+					"dry_run": res.DryRun,
+				}, true)
+			}
+			return toolErrorResult(err)
+		}
+		return toolJSONResult(res, false)
+
+	case "snapshot_restore":
+		if !s.cfg.AllowWrite {
+			return toolErrorResult(fmt.Errorf("GRAB-E401: write access denied; start grab mcp with --allow-write"))
+		}
+		if strings.TrimSpace(args.SnapshotID) == "" {
+			return nil, &rpcError{Code: -32602, Message: "snapshot_id is required for snapshot_restore"}
+		}
+		res, err := sandbox.RestoreSnapshot(context.Background(), sandbox.RestoreRequest{
+			Workspace:                s.workspaceRoot,
+			SnapshotID:               args.SnapshotID,
+			SQLiteDBPath:             args.SQLiteDBPath,
+			ForceOverwriteHumanEdits: args.ForceOverwriteHumanEdits,
+		})
+		if err != nil {
+			return toolErrorResult(err)
+		}
+		return toolJSONResult(res, false)
+
+	default:
+		return nil, &rpcError{Code: -32602, Message: "action must be verify, apply_with_snapshot, snapshot_list, or snapshot_restore"}
+	}
+}
+
+func (s *Server) callGrabExtractPalette(rawArgs json.RawMessage) (map[string]any, *rpcError) {
+	var args struct {
+		ImagePath   string `json:"image_path"`
+		ImageBase64 string `json:"image_base64"`
+		TargetAAA   bool   `json:"target_aaa"`
+		Write       bool   `json:"write"`
+		Target      string `json:"target"`
+	}
+	if rpcErr := decodeToolArgs(rawArgs, &args); rpcErr != nil {
+		return nil, rpcErr
+	}
+	if args.Write && !s.cfg.AllowWrite {
+		return toolErrorResult(fmt.Errorf("GRAB-E401: write access denied; start grab mcp with --allow-write"))
+	}
+
+	req := sandbox.PaletteExtractRequest{
+		Workspace: s.workspaceRoot,
+		TargetAAA: args.TargetAAA,
+	}
+	if strings.TrimSpace(args.ImageBase64) != "" {
+		if len(args.ImageBase64) > (maxReadBytes*4)/3+16 {
+			return toolErrorResult(fmt.Errorf("GRAB-E401: base64 screenshot exceeds 10 MiB limit"))
+		}
+		decoded, err := base64.StdEncoding.DecodeString(strings.TrimSpace(args.ImageBase64))
+		if err != nil {
+			return nil, &rpcError{Code: -32602, Message: "invalid image_base64 payload"}
+		}
+		req.ImageData = decoded
+	} else if strings.TrimSpace(args.ImagePath) != "" {
+		_, relImg, err := s.resolveWorkspaceFile(args.ImagePath, false, ".png", ".jpg", ".jpeg", ".webp")
+		if err != nil {
+			return toolErrorResult(err)
+		}
+		req.ImagePath = relImg
+	} else {
+		return nil, &rpcError{Code: -32602, Message: "provide either image_path or image_base64"}
+	}
+
+	res, err := sandbox.ExtractBrandPalette(req)
+	if err != nil {
+		return toolErrorResult(err)
+	}
+
+	if !args.Write {
+		return toolJSONResult(map[string]any{
+			"written": false,
+			"palette": res,
+		}, false)
+	}
+
+	targetRel := firstNonEmpty(args.Target, "public/grex/tokens.css")
+	_, cleanRel, err := s.resolveWorkspaceFile(targetRel, true, ".css")
+	if err != nil {
+		return toolErrorResult(err)
+	}
+	applyRes, err := sandbox.ApplyWithSnapshot(context.Background(), sandbox.ApplyRequest{
+		Workspace: s.workspaceRoot,
+		Summary:   "Extracted WCAG-verified brand palette into " + cleanRel,
+		ProposedFiles: []sandbox.ProposedFile{
+			{RelPath: cleanRel, Action: "modify", Content: res.TokensCSS},
+		},
+	})
+	if err != nil {
+		return toolErrorResult(err)
+	}
+
+	return toolJSONResult(map[string]any{
+		"written":  true,
+		"target":   cleanRel,
+		"snapshot": applyRes.Snapshot,
+		"palette":  res,
+	}, false)
 }

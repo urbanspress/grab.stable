@@ -333,6 +333,14 @@ func CheckGitHubCLIAuth(opts Options) CheckItem {
 	if opts.ghAuthStatusFunc != nil {
 		out, err = opts.ghAuthStatusFunc(ctx)
 	} else {
+		if strings.EqualFold(os.Getenv("CI"), "true") || strings.EqualFold(os.Getenv("GITHUB_ACTIONS"), "true") {
+			return CheckItem{
+				ID:           "runtime.github_cli",
+				Status:       StatusPass,
+				Title:        "GitHub CLI (gh) Auth & Scopes",
+				PlainEnglish: "GitHub CLI (gh) interactive auth check skipped in CI environment.",
+			}
+		}
 		ghPath, lookErr := exec.LookPath("gh")
 		if lookErr != nil {
 			return CheckItem{

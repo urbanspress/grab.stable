@@ -773,11 +773,19 @@ func main() {
 }
 
 func renderAgentsMD() []byte {
-	return []byte(`<!-- What this file does: Instructs coding agents to generate numbered Vibe PDF run summaries after each milestone and enforce GitHub metadata and release parity. -->
+	return []byte(`<!-- What this file does: Instructs coding agents to generate numbered Vibe PDF run summaries after each milestone using the permanent 3-part standard and enforce GitHub metadata and release parity. -->
 <!-- What happens if deleted: Automated coding agents will not receive project-level reminders for Vibe PDF summaries or GitHub release parity. -->
 # Project run reports
 
-After every prompt run or roadmap phase, pipe a UTF-8 summary into ` + "`grab report pdf`" + ` from the project root. Use a first-level heading for the title and second-level headings for changes, user impact, verification, and remaining work. Check the resulting numbered PDF in specifications/.
+After every prompt run or roadmap phase, pipe a UTF-8 summary into ` + "`grab report pdf`" + ` from the project root (or call ` + "`runreport.GenerateSummary`" + `). Check the resulting numbered PDF in ` + "`specifications/VIBE-RUN-SUMMARY-XXX.pdf`" + `.
+
+## Permanent VIBE-RUN-SUMMARY-XXX.pdf Standard
+
+Every ` + "`VIBE-RUN-SUMMARY-XXX.pdf`" + ` generated across any repository MUST include all three sections below:
+
+1. **## Technical Changes & Verification Gates** — List files added/modified and exact test/build/vet suites passed.
+2. **## What This Means for Users & Everyday Examples** — Start with a plain-English headline summarizing the milestone's real-world leap, followed by **` + "`What Changed:`" + `** and **` + "`Real-World User Example:`" + `** subsections in clear, non-technical language.
+3. **## Ecosystem Layer Impact & Upgrade Guide** — State how neighboring ecosystem layers (` + "`GrabLab CMS`" + `, ` + "`GrexBuilder`" + `, ` + "`Grex AI`" + `, ` + "`DataGrab`" + `, ` + "`GRAB`" + `) benefit from or interact with the changes, and explicitly state whether users need to upgrade any neighboring layer version.
 
 ## GitHub Metadata & Release Parity Rule
 

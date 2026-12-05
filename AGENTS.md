@@ -68,6 +68,15 @@ programming language and application platform.
 | **Autonomous Design, Content & SEO Agent** | `urbanspress/groxy-ai` | `>= v0.1.0` | `Yes` / `No` | `No` |
 ````
 
+### Permanent VIBE-RUN-SUMMARY-XXX.pdf Standard
+Every `VIBE-RUN-SUMMARY-XXX.pdf` generated across any repository (`grab report pdf` / `internal/runreport`) MUST contain all three structured sections below:
+1. **Technical Changes & Verification Gates:** Files added or modified plus exact build, vet, and test suites passed.
+2. **What This Means for Users & Everyday Examples:**
+   - Opens with a plain-English headline summarizing the milestone's real-world leap.
+   - Includes **`What Changed:`** and **`Real-World User Example:`** subsections in clear, non-technical language beneath the technical changes so any founder or user immediately sees how the storefront/app experience improved.
+3. **Ecosystem Layer Impact & Upgrade Guide:**
+   - Clearly states which neighboring ecosystem layers (`GrabLab CMS`, `GrexBuilder`, `Grex AI`, `DataGrab`, `GRAB`) benefit from or are affected by the changes, how they interact, and whether users need to upgrade a neighboring layer version.
+
 ### Mandatory Milestone Snapshot & Codex Handoff Rule
 - **Ecosystem Snapshot & Codex Handoff Sync:** At the end of every milestone (before closing the milestone, handing off between agents, or pushing release promotions), every agent MUST run:
   ```powershell
@@ -186,8 +195,9 @@ GRAB 1.0 (`v1.0.0`) release gates and 30-minute sustained load/fault benchmarks 
 | `internal/platform/`, `internal/cache/` | GRAB 0.8 work in progress: strict cache configuration/capabilities/secrets and generation-owned temporary memory/standalone Redis adapters with exact codec and atomic counters. Tests and limits in `docs/CACHE.md`; full acceptance is tracked in `docs/SCALE-TESTING.md`. |
 | `cmd/grab/` | CLI run/migrate/serve/check/format/mcp/init/lets-create/current-app/doctor/solve/dna/audit/report, typed client generation, connector locking and event maintenance; independent host grants, `--allow-env`, `--allow-scripts`, and multi-process flags. |
 | `internal/studio/` | Loopback-only `grab current app` Visual Studio (`CGO_ENABLED=0`) with `GRAB-E401` active/read-only sibling `*.progress` File Map, read-only PostgreSQL/SQLite Database Inspector, live `tokens.css` & `:hover`/`:focus` CSS Class Manager + WCAG AA/AAA meter, `.grab.html` semantic visual canvas, and `SHA-256` snapshots. |
-| `internal/audit/`, `internal/dbsetup/`, `internal/scaffolder/`, `internal/wizard/`, `internal/doctor/`, `internal/solver/`, `internal/sitedna/`, `internal/manifest/`, `internal/runreport/` | Native Pre-Flight Setup Wizard (`grab lets create`, `grab init`, `grab build app`), persistent `~/.grab/system-audit.json`, DB discovery/seeding, Grex JS v1.0.0 workspace scaffolder, compatibility doctor, deterministic `grabman.lock` solver, Site DNA validator, and numbered Vibe PDF run reports. |
-| `internal/mcp/` | GRAB 1.0 native `stdio` JSON-RPC 2.0 MCP server (`grab mcp`) with strict `--workspace` confinement, `GRAB-E401` sensitive-path blocking, read-only default (`--allow-write` opt-in), and 5 tools (`grab_check`, `grab_format`, `grab_inspect_routes`, `grab_inspect_schema`, `grab_scaffold`). |
+| `internal/sandbox/` | Milestone 3A `CGO_ENABLED=0` stack safety & palette engine: read-only 4-layer stack inspector & plain-English blast-radius analyzer (`inspect.go`), isolated `os.MkdirTemp(0700)` dry-run verifier & `SHA-256` + `.down.sql` snapshot restore (`dryrun.go`), and offline `golang.org/x/image` screenshot-to-`tokens.css` WCAG AA/AAA palette extractor (`palette.go`). |
+| `internal/audit/`, `internal/dbsetup/`, `internal/scaffolder/`, `internal/wizard/`, `internal/doctor/`, `internal/solver/`, `internal/sitedna/`, `internal/manifest/`, `internal/runreport/` | Native Pre-Flight Setup Wizard (`grab lets create`, `grab init`, `grab build app`), persistent `~/.grab/system-audit.json`, DB discovery/seeding, Grex JS v1.0.0 workspace scaffolder, compatibility doctor, deterministic `grabman.lock` solver, Site DNA validator, and numbered Vibe PDF run reports (`VIBE-RUN-SUMMARY-XXX.pdf`). |
+| `internal/mcp/` | Native `stdio` JSON-RPC 2.0 MCP server (`grab mcp`) with strict `--workspace` confinement, `GRAB-E401` sensitive-path blocking, read-only default (`--allow-write` opt-in), and 8 bounded tools (`grab_check`, `grab_format`, `grab_inspect_routes`, `grab_inspect_schema`, `grab_scaffold`, `grab_inspect_stack`, `grab_dry_run_verify`, `grab_extract_palette`). |
 | `internal/contracts/`, `internal/connect/`, `internal/events/` | 0.8 typed contracts/client generation, verified connector adapters, signed webhooks and durable three-engine work/maintenance. |
 | `internal/realtime/`, `internal/telemetry/` | 0.8 bounded authorized WebSocket transport and opt-in private metrics/traces. |
 | `deploy/` | Production VPS deployment starter: Dockerfile, Caddyfile (automated TLS & HTTP/3), docker-compose.yml, and deployment guide. |
