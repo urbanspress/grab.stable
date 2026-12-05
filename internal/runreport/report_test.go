@@ -24,3 +24,18 @@ func TestNumbering(t *testing.T) {
 		t.Fatal("empty input accepted")
 	}
 }
+
+func TestGenerateNamed(t *testing.T) {
+	dir := t.TempDir()
+	path, err := GenerateNamed(dir, "GITHUB-COSMETIC-AUDIT.pdf", strings.NewReader("# Audit\n## Summary\nScore: 100/100."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if filepath.Base(path) != "GITHUB-COSMETIC-AUDIT.pdf" {
+		t.Fatalf("unexpected filename: %s", path)
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil || !strings.HasPrefix(string(raw), "%PDF-") {
+		t.Fatalf("invalid PDF at %s: %v", path, err)
+	}
+}

@@ -34,8 +34,75 @@ func Command(args []string, input io.Reader, stdout, stderr io.Writer) int {
 	return 0
 }
 
-// Generate accepts a title (#), section headings (##), and plain paragraphs.
+// Generate accepts a title (#), section headings (##), and plain paragraphs,
+// writing a numbered VIBE-RUN-SUMMARY-NNN.pdf under dir/specifications.
 func Generate(dir string, input io.Reader) (string, error) {
+	body, err := readReportBody(input)
+	if err != nil {
+		return "", err
+	}
+	out, tmpName, err := renderPDFToTemp(dir, body)
+	if err != nil {
+		return "", err
+	}
+	defer os.Remove(tmpName)
+	entries, err := os.ReadDir(out)
+	if err != nil {
+		return "", err
+	}
+	var last int64
+	const prefix = "VIBE-RUN-SUMMARY-"
+	for _, entry := range entries {
+		name := strings.ToUpper(entry.Name())
+		if strings.HasPrefix(name, prefix) && strings.HasSuffix(name, ".PDF") {
+			n, e := strconv.ParseInt(strings.TrimSuffix(strings.TrimPrefix(name, prefix), ".PDF"), 10, 64)
+			if e == nil && n > last {
+				last = n
+			}
+		}
+	}
+	for n := last + 1; n > 0; n++ {
+		dest := filepath.Join(out, fmt.Sprintf("%s%03d.pdf", prefix, n))
+		if err = os.Link(tmpName, dest); err == nil {
+			return dest, nil
+		}
+		if errors.Is(err, os.ErrExist) {
+			continue
+		}
+		if errors.Is(err, os.ErrPermission) {
+			if copyErr := copyFileExclusive(tmpName, dest); copyErr == nil {
+				return dest, nil
+			} else if errors.Is(copyErr, os.ErrExist) {
+				continue
+			} else {
+				return "", copyErr
+			}
+		}
+		return "", err
+	}
+	return "", errors.New("report number exhausted")
+}
+
+// GenerateNamed writes a formatted PDF report to dir/specifications/<filename>,
+// overwriting any existing file at that path atomically.
+func GenerateNamed(dir, filename string, input io.Reader) (string, error) {
+	body, err := readReportBody(input)
+	if err != nil {
+		return "", err
+	}
+	out, tmpName, err := renderPDFToTemp(dir, body)
+	if err != nil {
+		return "", err
+	}
+	dest := filepath.Join(out, filepath.Base(filename))
+	if err := os.Rename(tmpName, dest); err != nil {
+		_ = os.Remove(tmpName)
+		return "", err
+	}
+	return dest, nil
+}
+
+func readReportBody(input io.Reader) (string, error) {
 	raw, err := io.ReadAll(input)
 	if err != nil {
 		return "", err
@@ -44,6 +111,10 @@ func Generate(dir string, input io.Reader) (string, error) {
 	if body == "" {
 		return "", errors.New("provide a run summary on standard input")
 	}
+	return body, nil
+}
+
+func renderPDFToTemp(dir, body string) (string, string, error) {
 	pdf := fpdf.New("P", "mm", "A4", "")
 	pdf.SetMargins(22, 22, 22)
 	pdf.SetAutoPageBreak(true, 22)
@@ -86,56 +157,24 @@ func Generate(dir string, input io.Reader) (string, error) {
 	}
 	out := filepath.Join(dir, "specifications")
 	if err := os.MkdirAll(out, 0755); err != nil {
-		return "", err
+		return "", "", err
 	}
 	f, err := os.CreateTemp(out, ".run-report-*.tmp")
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
-	defer os.Remove(f.Name())
+	tmpName := f.Name()
 	err = pdf.Output(f)
 	closeErr := f.Close()
 	if err != nil {
-		return "", err
+		_ = os.Remove(tmpName)
+		return "", "", err
 	}
 	if closeErr != nil {
-		return "", closeErr
+		_ = os.Remove(tmpName)
+		return "", "", closeErr
 	}
-	entries, err := os.ReadDir(out)
-	if err != nil {
-		return "", err
-	}
-	var last int64
-	const prefix = "VIBE-RUN-SUMMARY-"
-	for _, entry := range entries {
-		name := strings.ToUpper(entry.Name())
-		if strings.HasPrefix(name, prefix) && strings.HasSuffix(name, ".PDF") {
-			n, e := strconv.ParseInt(strings.TrimSuffix(strings.TrimPrefix(name, prefix), ".PDF"), 10, 64)
-			if e == nil && n > last {
-				last = n
-			}
-		}
-	}
-	for n := last + 1; n > 0; n++ {
-		dest := filepath.Join(out, fmt.Sprintf("%s%03d.pdf", prefix, n))
-		if err = os.Link(f.Name(), dest); err == nil {
-			return dest, nil
-		}
-		if errors.Is(err, os.ErrExist) {
-			continue
-		}
-		if errors.Is(err, os.ErrPermission) {
-			if copyErr := copyFileExclusive(f.Name(), dest); copyErr == nil {
-				return dest, nil
-			} else if errors.Is(copyErr, os.ErrExist) {
-				continue
-			} else {
-				return "", copyErr
-			}
-		}
-		return "", err
-	}
-	return "", errors.New("report number exhausted")
+	return out, tmpName, nil
 }
 
 func copyFileExclusive(src, dest string) error {

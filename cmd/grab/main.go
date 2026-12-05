@@ -43,6 +43,7 @@ const usageText = "usage: grab run [--engine auto|ast|vm] [--db-config <manifest
 	"       grab solve [--dir <path>] [--verify] [--warn-incompatible] [--json]\n" +
 	"       grab dna <validate|diff> ...\n" +
 	"       grab audit [--refresh] [--json]\n" +
+	"       grab github audit [--org <org>] [--repo <name>] [--dir <path>] [--pdf] [--json]\n" +
 	"       grab mcp [--workspace <dir>] [--allow-write] [--db-config <manifest.json>] [--platform-config <grab.platform.json>] [--api-contract <grab.api.json>]\n" +
 	"       grab report pdf [--dir project] < summary.txt\n" +
 	"       grab version | -v | --version"
@@ -81,6 +82,8 @@ func runContext(ctx context.Context, arguments []string, stdout, stderr io.Write
 		return 2
 	case "audit":
 		return runAudit(ctx, arguments[1:], stdout, stderr)
+	case "github":
+		return runGitHub(ctx, arguments[1:], stdout, stderr)
 	case "doctor":
 		return runDoctor(arguments[1:], stdout, stderr)
 	case "release":
