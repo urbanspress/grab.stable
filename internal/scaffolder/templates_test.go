@@ -28,6 +28,12 @@ func TestRenderAgentsMD_IncludesGitHubMetadataAndReleaseParityRule(t *testing.T)
 		"dist/v<version>*",
 		"dist/verify-*",
 		"gh release create v<version>",
+		"Cross-OS Windows + Ubuntu 24.04 WSL Verification Gate",
+		"CGO_ENABLED=0 go test -count=1 ./...",
+		"node --test",
+		"python tests/integration_e2e.py",
+		"CGO_ENABLED=0 GOOS=linux go build ./...",
+		"wsl -d Ubuntu-24.04 -- bash -lc",
 	}
 	for _, needle := range required {
 		if !strings.Contains(rendered, needle) {

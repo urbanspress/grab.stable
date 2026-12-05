@@ -30,6 +30,16 @@ programming language and application platform.
 ## Mandatory Test Completion Gate
 - NEVER mark a task complete or ask the user for approval until you have written automated tests covering the new language feature or bug fix AND executed the full test suite with 100% passing results.
 
+### Cross-OS Windows + Ubuntu 24.04 WSL Verification Gate
+Every implementation run on Windows MUST execute and pass both verification gates before marking work complete:
+1. **Native Windows Gate (`CGO_ENABLED=0`):**
+   - `CGO_ENABLED=0 go test -count=1 ./...`
+   - `node --test` (when JS/frontend tests are present)
+   - `python tests/integration_e2e.py` (when Python E2E tests are present)
+2. **Cross-OS Linux / Ubuntu 24.04 WSL Gate (`CGO_ENABLED=0`):**
+   - `CGO_ENABLED=0 GOOS=linux go build ./...`
+   - When `wsl -d Ubuntu-24.04` is available, run Linux verification inside WSL (`wsl -d Ubuntu-24.04 -- bash -lc "cd /mnt/c/<repo-path> && CGO_ENABLED=0 go test -count=1 ./..."`, plus `node --test` / `python3 tests/integration_e2e.py` when present). If `go` or `grab` is missing in WSL Ubuntu-24.04, bootstrap them cleanly before running the Linux gate.
+
 ## Two-Repository Workflow & Release Protection
 - **Repository Roles:**
   - `origin` (`https://github.com/urbanspress/grab.progress.git`): Active development repository for ongoing work, feature branches, experimental spikes, and in-progress milestone commits.

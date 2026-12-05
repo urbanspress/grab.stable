@@ -81,3 +81,79 @@ func TestCheckGitHubCLIAuth(t *testing.T) {
 		})
 	}
 }
+
+func TestCheckWSLUbuntuParity(t *testing.T) {
+	trueVal := true
+	falseVal := false
+
+	tests := []struct {
+		name         string
+		opts         Options
+		wantStatus   Status
+		wantContains []string
+	}{
+		{
+			name: "all WSL tools and GOOS=linux ready",
+			opts: Options{
+				hostGOOS:    "windows",
+				goInstalled: &trueVal,
+				wslProbeFunc: func(ctx context.Context) ([]byte, error) {
+					return []byte("FOUND:go\nFOUND:python3\nFOUND:node\nFOUND:grab\n"), nil
+				},
+			},
+			wantStatus:   StatusPass,
+			wantContains: []string{"GOOS=linux cross-compile ready", "go, python3, node, grab"},
+		},
+		{
+			name: "missing grab in WSL reports missing tool and remediation",
+			opts: Options{
+				hostGOOS:    "windows",
+				goInstalled: &trueVal,
+				wslProbeFunc: func(ctx context.Context) ([]byte, error) {
+					return []byte("FOUND:go\nFOUND:python3\nFOUND:node\nMISSING:grab\n"), nil
+				},
+			},
+			wantStatus:   StatusPass,
+			wantContains: []string{"Missing in WSL: grab", "go install ./cmd/grab"},
+		},
+		{
+			name: "WSL unavailable reports remediation without failing strict mode",
+			opts: Options{
+				hostGOOS:    "windows",
+				goInstalled: &falseVal,
+				wslProbeFunc: func(ctx context.Context) ([]byte, error) {
+					return nil, errors.New("exit status 1")
+				},
+			},
+			wantStatus:   StatusPass,
+			wantContains: []string{"WSL Ubuntu-24.04 is unavailable", "GOOS=linux cross-compile is missing", "wsl --install -d Ubuntu-24.04"},
+		},
+		{
+			name: "native linux host skips WSL bridge probe",
+			opts: Options{
+				hostGOOS:    "linux",
+				goInstalled: &trueVal,
+			},
+			wantStatus:   StatusPass,
+			wantContains: []string{"Running natively on linux/", "WSL Ubuntu-24.04 bridge check skipped"},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			item := CheckWSLUbuntuParity(tc.opts)
+			if item.ID != "runtime.wsl_ubuntu" {
+				t.Fatalf("expected ID runtime.wsl_ubuntu, got %q", item.ID)
+			}
+			if item.Status != tc.wantStatus {
+				t.Fatalf("expected status %q, got %q", tc.wantStatus, item.Status)
+			}
+			combined := item.PlainEnglish + "\n" + item.Remediation
+			for _, needle := range tc.wantContains {
+				if !strings.Contains(combined, needle) {
+					t.Fatalf("expected output %q to contain %q", combined, needle)
+				}
+			}
+		})
+	}
+}

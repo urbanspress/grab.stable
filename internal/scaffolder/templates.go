@@ -792,6 +792,18 @@ Every ` + "`VIBE-RUN-SUMMARY-XXX.pdf`" + ` generated across any repository MUST 
 1. Whenever a product or repository is renamed, update local code/docs **and** sync the GitHub repository slug (` + "`gh repo rename`" + `), GitHub "About" description (` + "`gh repo edit`" + `), and existing GitHub Release titles (` + "`gh release edit`" + `).
 2. Whenever a version release is approved, verify ` + "`SHA256SUMS.txt`" + ` in ` + "`dist/v<version>*`" + ` (ignoring ` + "`dist/verify-*`" + `), push the annotated ` + "`v<version>`" + ` Git tag, and publish the official ` + "`gh release create v<version>`" + ` with all installers, binaries, bundles, and ` + "`SHA256SUMS.txt`" + ` attached.
 3. Whenever a new release version is published, update ` + "`docs/badges/release-v<version>.svg`" + ` (and its ` + "`README.md`" + ` reference) and run ` + "`go run ./cmd/grab github audit`" + ` to verify local badge parity and release hygiene.
+
+## Cross-OS Windows + Ubuntu 24.04 WSL Verification Gate
+
+Every implementation run on Windows MUST execute and pass both verification gates before marking work complete:
+
+1. **Native Windows Gate (` + "`CGO_ENABLED=0`" + `):**
+   - ` + "`CGO_ENABLED=0 go test -count=1 ./...`" + `
+   - ` + "`node --test`" + ` (when JS/frontend tests are present)
+   - ` + "`python tests/integration_e2e.py`" + ` (when Python E2E tests are present)
+2. **Cross-OS Linux / Ubuntu 24.04 WSL Gate (` + "`CGO_ENABLED=0`" + `):**
+   - ` + "`CGO_ENABLED=0 GOOS=linux go build ./...`" + `
+   - When ` + "`wsl -d Ubuntu-24.04`" + ` is available, run Linux verification inside WSL (` + "`wsl -d Ubuntu-24.04 -- bash -lc \"cd <wsl-repo-path> && CGO_ENABLED=0 go test -count=1 ./...\"`" + `, plus ` + "`node --test`" + ` / ` + "`python3 tests/integration_e2e.py`" + ` when present). If ` + "`go`" + ` or ` + "`grab`" + ` is missing in WSL Ubuntu-24.04, bootstrap them cleanly before running the Linux gate.
 `)
 }
 

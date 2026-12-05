@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -68,6 +69,9 @@ type Options struct {
 	GrabBinary       string // optional explicit path override
 	Strict           bool
 	ghAuthStatusFunc func(ctx context.Context) ([]byte, error) // optional override for deterministic unit tests
+	wslProbeFunc     func(ctx context.Context) ([]byte, error) // optional override for deterministic unit tests
+	hostGOOS         string                                    // optional override for deterministic unit tests
+	goInstalled      *bool                                     // optional override for deterministic unit tests
 }
 
 var (
@@ -100,6 +104,9 @@ func Run(workspaceDir string, opts Options) (*Report, error) {
 
 	// 2. Optional companion runtimes (Docker / Node informational)
 	rep.Checks = append(rep.Checks, checkOptionalTools())
+
+	// 2a. WSL Ubuntu-24.04 & GOOS=linux cross-OS readiness check
+	rep.Checks = append(rep.Checks, CheckWSLUbuntuParity(opts))
 
 	// 2b. GitHub CLI (gh) auth & token scope check
 	rep.Checks = append(rep.Checks, CheckGitHubCLIAuth(opts))
@@ -319,6 +326,115 @@ func checkOptionalTools() CheckItem {
 		Status:       StatusPass,
 		Title:        "Optional Container / JS Tooling",
 		PlainEnglish: msg,
+	}
+}
+
+// CheckWSLUbuntuParity reports Windows GOOS=linux cross-compile readiness and whether
+// WSL Ubuntu-24.04 has go, python3, node, and grab available for cross-OS Linux verification.
+func CheckWSLUbuntuParity(opts Options) CheckItem {
+	goos := runtime.GOOS
+	if opts.hostGOOS != "" {
+		goos = opts.hostGOOS
+	}
+
+	hasGo := false
+	if opts.goInstalled != nil {
+		hasGo = *opts.goInstalled
+	} else if _, err := exec.LookPath("go"); err == nil {
+		hasGo = true
+	}
+
+	goLinuxStatus := "ready"
+	if !hasGo {
+		goLinuxStatus = "missing"
+	}
+
+	if goos != "windows" && opts.wslProbeFunc == nil {
+		return CheckItem{
+			ID:           "runtime.wsl_ubuntu",
+			Status:       StatusPass,
+			Title:        "WSL Ubuntu-24.04 & GOOS=linux Parity",
+			PlainEnglish: fmt.Sprintf("Running natively on %s/%s (GOOS=linux cross-compile %s); WSL Ubuntu-24.04 bridge check skipped.", goos, runtime.GOARCH, goLinuxStatus),
+		}
+	}
+
+	var out []byte
+	var err error
+	if opts.wslProbeFunc != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		out, err = opts.wslProbeFunc(ctx)
+	} else {
+		if strings.EqualFold(os.Getenv("CI"), "true") || strings.EqualFold(os.Getenv("GITHUB_ACTIONS"), "true") {
+			return CheckItem{
+				ID:           "runtime.wsl_ubuntu",
+				Status:       StatusPass,
+				Title:        "WSL Ubuntu-24.04 & GOOS=linux Parity",
+				PlainEnglish: fmt.Sprintf("WSL Ubuntu-24.04 live probe skipped in CI environment (GOOS=linux cross-compile %s).", goLinuxStatus),
+			}
+		}
+		wslPath, lookErr := exec.LookPath("wsl")
+		if lookErr != nil {
+			return CheckItem{
+				ID:           "runtime.wsl_ubuntu",
+				Status:       StatusPass,
+				Title:        "WSL Ubuntu-24.04 & GOOS=linux Parity",
+				PlainEnglish: fmt.Sprintf("WSL CLI is not installed on PATH; Windows GOOS=linux cross-compile is %s.", goLinuxStatus),
+				Remediation:  "Install WSL Ubuntu-24.04 (`wsl --install -d Ubuntu-24.04`) with go, python3, node, and grab for cross-OS Linux verification.",
+			}
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		probeScript := "for t in go python3 node grab; do command -v $t >/dev/null 2>&1 && echo FOUND:$t || echo MISSING:$t; done"
+		cmd := exec.CommandContext(ctx, wslPath, "-d", "Ubuntu-24.04", "--", "bash", "-lc", probeScript)
+		out, err = cmd.CombinedOutput()
+	}
+
+	requiredTools := []string{"go", "python3", "node", "grab"}
+	statusMap := map[string]bool{}
+	for _, line := range strings.Split(string(out), "\n") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "FOUND:") {
+			statusMap[strings.TrimPrefix(line, "FOUND:")] = true
+		} else if strings.HasPrefix(line, "MISSING:") {
+			statusMap[strings.TrimPrefix(line, "MISSING:")] = false
+		}
+	}
+
+	if len(statusMap) == 0 && err != nil {
+		return CheckItem{
+			ID:           "runtime.wsl_ubuntu",
+			Status:       StatusPass,
+			Title:        "WSL Ubuntu-24.04 & GOOS=linux Parity",
+			PlainEnglish: fmt.Sprintf("WSL Ubuntu-24.04 is unavailable (%v); Windows GOOS=linux cross-compile is %s.", err, goLinuxStatus),
+			Remediation:  "Ensure Ubuntu-24.04 is installed (`wsl --install -d Ubuntu-24.04`) and has go, python3, node, and grab available.",
+		}
+	}
+
+	var found, missing []string
+	for _, tool := range requiredTools {
+		if statusMap[tool] {
+			found = append(found, tool)
+		} else {
+			missing = append(missing, tool)
+		}
+	}
+
+	msg := fmt.Sprintf("Windows GOOS=linux cross-compile %s; WSL Ubuntu-24.04 tools found: %s.", goLinuxStatus, strings.Join(found, ", "))
+	if len(found) == 0 {
+		msg = fmt.Sprintf("Windows GOOS=linux cross-compile %s; no target tools found in WSL Ubuntu-24.04.", goLinuxStatus)
+	}
+	remediation := ""
+	if len(missing) > 0 {
+		msg += fmt.Sprintf(" (Missing in WSL: %s.)", strings.Join(missing, ", "))
+		remediation = "Bootstrap missing WSL Ubuntu-24.04 tools (e.g., install go/python3/node and run `CGO_ENABLED=0 go install ./cmd/grab` inside WSL)."
+	}
+	return CheckItem{
+		ID:           "runtime.wsl_ubuntu",
+		Status:       StatusPass,
+		Title:        "WSL Ubuntu-24.04 & GOOS=linux Parity",
+		PlainEnglish: msg,
+		Remediation:  remediation,
 	}
 }
 
