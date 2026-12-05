@@ -152,6 +152,22 @@ type ghReadmeResponse struct {
 // Returns ("", false, nil) if the repository has no README (404).
 func FetchRepoReadme(ctx context.Context, runner CommandRunner, org, repo string) (string, bool, error) {
 	endpoint := fmt.Sprintf("repos/%s/%s/readme", org, repo)
+	return fetchEncodedContent(ctx, runner, endpoint, fmt.Sprintf("%s/%s README.md", org, repo))
+}
+
+// FetchRepoFile fetches a repository file via read-only `gh api` GET.
+// Returns ("", false, nil) if the file does not exist (404).
+func FetchRepoFile(ctx context.Context, runner CommandRunner, org, repo, filePath string) (string, bool, error) {
+	clean := strings.TrimPrefix(filepathSlash(strings.TrimSpace(filePath)), "./")
+	clean = strings.TrimPrefix(clean, "/")
+	if clean == "" {
+		return "", false, nil
+	}
+	endpoint := fmt.Sprintf("repos/%s/%s/contents/%s", org, repo, clean)
+	return fetchEncodedContent(ctx, runner, endpoint, fmt.Sprintf("%s/%s %s", org, repo, clean))
+}
+
+func fetchEncodedContent(ctx context.Context, runner CommandRunner, endpoint, label string) (string, bool, error) {
 	out, err := runner.Run(ctx, "api", endpoint)
 	if err != nil {
 		if isNotFoundError(err) {
@@ -161,18 +177,18 @@ func FetchRepoReadme(ctx context.Context, runner CommandRunner, org, repo string
 	}
 	var resp ghReadmeResponse
 	if err := json.Unmarshal(out, &resp); err != nil {
-		return "", false, fmt.Errorf("parse readme JSON for %s/%s: %w", org, repo, err)
+		return "", false, fmt.Errorf("parse content JSON for %s: %w", label, err)
 	}
 	if strings.EqualFold(resp.Encoding, "base64") {
 		cleaned := strings.ReplaceAll(resp.Content, "\n", "")
 		decoded, err := base64.StdEncoding.DecodeString(cleaned)
 		if err != nil {
-			return "", false, fmt.Errorf("decode readme base64 for %s/%s: %w", org, repo, err)
+			return "", false, fmt.Errorf("decode base64 for %s: %w", label, err)
 		}
 		return string(decoded), true, nil
 	}
 	if resp.Content == "" {
-		return "", false, errors.New("empty readme payload")
+		return "", false, errors.New("empty file payload")
 	}
 	return resp.Content, true, nil
 }

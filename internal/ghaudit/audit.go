@@ -17,19 +17,22 @@ var (
 	staleBrandTerms = []string{"groxy desk", "groxy ai", "grabman"}
 	semverRe        = regexp.MustCompile(`v?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?`)
 	mdLinkRe        = regexp.MustCompile(`\[[^\]]*\]\(([^)]+)\)`)
+	badgeSvgRe      = regexp.MustCompile(`docs/badges/[A-Za-z0-9_.-]+\.svg`)
+	h2HeadingRe     = regexp.MustCompile(`(?m)^##\s+\S+`)
 	versionBannerRe = regexp.MustCompile(`(?im)(?:^|\b)(?:version|latest\s+release|release|v)\s*[:=]?\s*(v?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)`)
 )
 
 // RepoAuditInput bundles all read-only inputs needed to grade one repository.
 type RepoAuditInput struct {
-	Repo        RepoInfo
-	AllRepoSet  map[string]bool
-	Readme      string
-	HasReadme   bool
-	TreePaths   map[string]bool
-	LocalDir    string
-	Releases    []ReleaseInfo
-	FetchErrors []string
+	Repo          RepoInfo
+	AllRepoSet    map[string]bool
+	Readme        string
+	HasReadme     bool
+	TreePaths     map[string]bool
+	BadgeContents map[string]string
+	LocalDir      string
+	Releases      []ReleaseInfo
+	FetchErrors   []string
 }
 
 // Run executes the read-only @urbanspress GitHub portfolio audit.
@@ -97,6 +100,10 @@ func Run(ctx context.Context, opts Options) (*AuditReport, error) {
 			input.Releases = releases
 		}
 
+		if input.HasReadme {
+			input.BadgeContents = loadBadgeContents(ctx, runner, org, repo.Name, input)
+		}
+
 		score := GradeRepo(input)
 		report.Repos = append(report.Repos, score)
 		totalScore += score.Score
@@ -132,8 +139,15 @@ func GradeRepo(in RepoAuditInput) RepoScore {
 	findings = append(findings, auditReadme(in, latestTag)...)
 	findings = append(findings, auditReleases(in.Repo.Name, in.Releases)...)
 
+	polishScore, polishBonus := computeMarkdownBadgePolish(in, findings)
+	res.PolishScore = polishScore
+
 	for _, f := range findings {
 		res.Score -= f.Deduction
+	}
+	res.Score += polishBonus
+	if res.Score > 100 {
+		res.Score = 100
 	}
 	if res.Score < 0 {
 		res.Score = 0
@@ -247,6 +261,8 @@ func auditReadme(in RepoAuditInput, latestTag string) []Finding {
 			Suggestion: "Replace legacy `Groxy Desk`, `Groxy AI`, and `grabman` mentions in README.md with current branding.",
 		})
 	}
+
+	findings = append(findings, auditLocalBadges(in, latestTag)...)
 
 	return findings
 }
@@ -499,6 +515,163 @@ func checkReadmeVersion(readme, latestTag string) string {
 	return ""
 }
 
+func extractBadgePaths(readme string) []string {
+	matches := badgeSvgRe.FindAllString(readme, -1)
+	if len(matches) == 0 {
+		return nil
+	}
+	seen := make(map[string]bool, len(matches))
+	var out []string
+	for _, m := range matches {
+		if !seen[m] {
+			seen[m] = true
+			out = append(out, m)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+func loadBadgeContents(ctx context.Context, runner CommandRunner, org, repo string, in RepoAuditInput) map[string]string {
+	badges := extractBadgePaths(in.Readme)
+	if len(badges) == 0 {
+		return nil
+	}
+	contents := make(map[string]string, len(badges))
+	for _, p := range badges {
+		if in.LocalDir != "" {
+			if data, err := os.ReadFile(filepath.Join(in.LocalDir, filepath.FromSlash(p))); err == nil {
+				contents[p] = string(data)
+				continue
+			}
+		}
+		if len(in.TreePaths) > 0 && !in.TreePaths[p] {
+			continue
+		}
+		if content, ok, err := FetchRepoFile(ctx, runner, org, repo, p); err == nil && ok {
+			contents[p] = content
+		}
+	}
+	return contents
+}
+
+func readBadgeContent(in RepoAuditInput, badgePath string) string {
+	if in.BadgeContents != nil {
+		if content, ok := in.BadgeContents[badgePath]; ok {
+			return content
+		}
+	}
+	if in.LocalDir != "" {
+		if data, err := os.ReadFile(filepath.Join(in.LocalDir, filepath.FromSlash(badgePath))); err == nil {
+			return string(data)
+		}
+	}
+	return ""
+}
+
+func isReleaseBadge(badgePath, svgContent string) bool {
+	base := strings.ToLower(filepath.Base(badgePath))
+	if strings.HasPrefix(base, "release-") {
+		return true
+	}
+	lowerSVG := strings.ToLower(svgContent)
+	return strings.Contains(lowerSVG, "<title>release") || strings.Contains(lowerSVG, ">release<")
+}
+
+func auditLocalBadges(in RepoAuditInput, latestTag string) []Finding {
+	badges := extractBadgePaths(in.Readme)
+	if len(badges) == 0 {
+		return nil
+	}
+	normLatest := normalizeSemver(latestTag)
+	var findings []Finding
+
+	for _, p := range badges {
+		svgContent := readBadgeContent(in, p)
+		if svgContent != "" {
+			if stale := findStaleBrands(svgContent); len(stale) > 0 {
+				findings = append(findings, Finding{
+					Category:   "readme",
+					Severity:   "high",
+					Deduction:  10,
+					Message:    fmt.Sprintf("Stale brand reference in local badge %s (%s)", p, strings.Join(stale, ", ")),
+					Suggestion: fmt.Sprintf("Update %s to remove legacy `Groxy Desk`, `Groxy AI`, and `grabman` text.", p),
+				})
+			}
+		}
+
+		if normLatest == "" || !isReleaseBadge(p, svgContent) {
+			continue
+		}
+
+		var foundMismatches []string
+		matchedContent := false
+		if svgContent != "" {
+			svgVersions := semverRe.FindAllString(svgContent, -1)
+			for _, v := range svgVersions {
+				if normalizeSemver(v) == normLatest {
+					matchedContent = true
+				} else {
+					foundMismatches = append(foundMismatches, v)
+				}
+			}
+			if len(svgVersions) > 0 && !matchedContent {
+				findings = append(findings, Finding{
+					Category:   "readme",
+					Severity:   "medium",
+					Deduction:  10,
+					Message:    fmt.Sprintf("Local badge %s content version (%s) does not match latest published release (%s)", p, strings.Join(foundMismatches, ", "), latestTag),
+					Suggestion: fmt.Sprintf("Create docs/badges/release-%s.svg and update README.md to reference it.", latestTag),
+				})
+				continue
+			}
+		}
+
+		if fileSemver := semverRe.FindString(filepath.Base(p)); fileSemver != "" && normalizeSemver(fileSemver) != normLatest {
+			findings = append(findings, Finding{
+				Category:   "readme",
+				Severity:   "medium",
+				Deduction:  10,
+				Message:    fmt.Sprintf("Local badge %s filename version (%s) does not match latest published release (%s)", p, fileSemver, latestTag),
+				Suggestion: fmt.Sprintf("Create docs/badges/release-%s.svg and update README.md to reference it.", latestTag),
+			})
+		}
+	}
+	return findings
+}
+
+func computeMarkdownBadgePolish(in RepoAuditInput, findings []Finding) (int, int) {
+	if !in.HasReadme || strings.TrimSpace(in.Readme) == "" {
+		return 0, 0
+	}
+	polish := 0
+	if h2HeadingRe.MatchString(in.Readme) {
+		polish += 3
+	}
+	if strings.Contains(in.Readme, "```") {
+		polish += 3
+	}
+	badges := extractBadgePaths(in.Readme)
+	if len(badges) > 0 && !hasBadgeError(findings) {
+		polish += 4
+	}
+	bonus := 0
+	if polish == 10 {
+		bonus = 5
+	}
+	return polish, bonus
+}
+
+func hasBadgeError(findings []Finding) bool {
+	for _, f := range findings {
+		msg := strings.ToLower(f.Message)
+		if strings.Contains(msg, "local badge") || (strings.Contains(msg, "broken relative link") && strings.Contains(msg, "docs/badges/")) {
+			return true
+		}
+	}
+	return false
+}
+
 func normalizeSemver(s string) string {
 	m := semverRe.FindString(strings.TrimSpace(s))
 	return strings.TrimPrefix(m, "v")
@@ -624,14 +797,14 @@ func FormatTable(report *AuditReport) string {
 		return b.String()
 	}
 
-	fmt.Fprintf(&b, "%-28s  %-5s  %-5s  %-10s  %-10s  %s\n", "REPOSITORY", "SCORE", "GRADE", "RELEASES", "LATEST", "PAIRING")
-	fmt.Fprintf(&b, "%-28s  %-5s  %-5s  %-10s  %-10s  %s\n", strings.Repeat("-", 28), "-----", "-----", "----------", "----------", "----------")
+	fmt.Fprintf(&b, "%-28s  %-5s  %-6s  %-5s  %-10s  %-10s  %s\n", "REPOSITORY", "SCORE", "POLISH", "GRADE", "RELEASES", "LATEST", "PAIRING")
+	fmt.Fprintf(&b, "%-28s  %-5s  %-6s  %-5s  %-10s  %-10s  %s\n", strings.Repeat("-", 28), "-----", "------", "-----", "----------", "----------", "----------")
 	for _, r := range report.Repos {
 		latest := r.LatestTag
 		if latest == "" {
 			latest = "-"
 		}
-		fmt.Fprintf(&b, "%-28s  %3d   %-5s  %-10d  %-10s  %s\n", r.Name, r.Score, r.Grade, r.ReleaseCount, latest, r.PairStatus)
+		fmt.Fprintf(&b, "%-28s  %3d   %2d/10   %-5s  %-10d  %-10s  %s\n", r.Name, r.Score, r.PolishScore, r.Grade, r.ReleaseCount, latest, r.PairStatus)
 	}
 
 	hasFixes := false
@@ -668,8 +841,8 @@ func FormatMarkdown(report *AuditReport) string {
 		if latest == "" {
 			latest = "none"
 		}
-		fmt.Fprintf(&b, "- %s: %d/100 (Grade %s) | Releases: %d | Latest: %s | Pair: %s\n",
-			r.Name, r.Score, r.Grade, r.ReleaseCount, latest, r.PairStatus)
+		fmt.Fprintf(&b, "- %s: %d/100 (Grade %s) | Polish: %d/10 | Releases: %d | Latest: %s | Pair: %s\n",
+			r.Name, r.Score, r.Grade, r.PolishScore, r.ReleaseCount, latest, r.PairStatus)
 	}
 
 	b.WriteString("\n## Actionable Fix List\n\n")

@@ -272,3 +272,60 @@ func TestRun_EndToEndWithMockRunner(t *testing.T) {
 		t.Fatalf("unexpected markdown output:\n%s", md)
 	}
 }
+
+func TestGradeRepo_LocalBadgeVerificationAndPolish(t *testing.T) {
+	staleSVG := `<svg><title>Release: v1.5.0</title><text>Groxy Desk</text><text>v1.5.0</text></svg>`
+	validSVG := `<svg><title>Release: v1.6.9</title><text>RELEASE</text><text>v1.6.9</text></svg>`
+
+	badIn := RepoAuditInput{
+		Repo: RepoInfo{
+			Name:        "datagrab.progress",
+			Description: "Native desktop IDE",
+			Topics:      []string{"grab", "ide"},
+		},
+		AllRepoSet: map[string]bool{"datagrab.progress": true, "datagrab.stable": true},
+		HasReadme:  true,
+		Readme:     "# DataGrab\n![Release v1.6.9](docs/badges/release-v1.5.0.svg)\n## Features\n- Fast\n```powershell\ngrab check\n```\n",
+		TreePaths: map[string]bool{
+			"README.md":                     true,
+			"docs/badges/release-v1.5.0.svg": true,
+		},
+		BadgeContents: map[string]string{
+			"docs/badges/release-v1.5.0.svg": staleSVG,
+		},
+		Releases: []ReleaseInfo{
+			{
+				TagName: "v1.6.9",
+				Name:    "v1.6.9 — DataGrab",
+				Body:    "## Highlights\n- Updated",
+				Assets: []AssetInfo{
+					{Name: "datagrab.exe", Size: 1024},
+					{Name: "SHA256SUMS.txt", Size: 64},
+				},
+			},
+		},
+	}
+
+	bad := GradeRepo(badIn)
+	if bad.Score >= 85 {
+		t.Fatalf("expected deductions for stale brand and version mismatch in local badge, got %d (findings: %+v)", bad.Score, bad.Findings)
+	}
+	if bad.PolishScore != 6 {
+		t.Fatalf("expected PolishScore 6 (headings+code, badge failed), got %d", bad.PolishScore)
+	}
+
+	goodIn := badIn
+	goodIn.Readme = "# DataGrab\n![Release v1.6.9](docs/badges/release-v1.6.9.svg)\n## Features\n- Fast\n```powershell\ngrab check\n```\n"
+	goodIn.TreePaths = map[string]bool{
+		"README.md":                     true,
+		"docs/badges/release-v1.6.9.svg": true,
+	}
+	goodIn.BadgeContents = map[string]string{
+		"docs/badges/release-v1.6.9.svg": validSVG,
+	}
+
+	good := GradeRepo(goodIn)
+	if good.Score != 100 || good.PolishScore != 10 {
+		t.Fatalf("expected 100/100 and PolishScore 10, got score=%d polish=%d findings=%+v", good.Score, good.PolishScore, good.Findings)
+	}
+}

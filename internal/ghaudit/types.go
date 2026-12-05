@@ -61,6 +61,7 @@ type Finding struct {
 type RepoScore struct {
 	Name         string    `json:"name"`
 	Score        int       `json:"score"`
+	PolishScore  int       `json:"polish_score"`
 	Grade        string    `json:"grade"`
 	ReleaseCount int       `json:"release_count"`
 	LatestTag    string    `json:"latest_tag,omitempty"`
