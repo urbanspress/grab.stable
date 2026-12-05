@@ -1,0 +1,229 @@
+<!doctype html>
+<!-- What this file does: Defines the pure semantic HTML5 shell for grab current app with zero wrapper div elements and zero inline styles. -->
+<!-- What happens if deleted: The grab current app local browser visual studio cannot render its UI shell. -->
+<html lang="en" data-grex-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="grex-csrf" content="__GREX_CSRF_TOKEN__">
+  <title>GRAB Current App — Visual Studio</title>
+  <link rel="stylesheet" href="/grex/tokens.css">
+  <link rel="stylesheet" href="/studio.css">
+  <link id="live-project-css" rel="stylesheet" href="/api/app/live.css">
+</head>
+<body class="studio-body">
+  <header class="studio-topbar">
+    <section class="studio-brand">
+      <span id="studio-brand-icon" class="studio-icon-slot" aria-hidden="true"></span>
+      <section class="studio-brand-text">
+        <h1>GRAB Current App Visual Studio</h1>
+        <p id="studio-active-project" class="studio-subtitle">Loading active workspace...</p>
+      </section>
+    </section>
+
+    <nav class="studio-tool-tabs" aria-label="Studio Tools">
+      <button type="button" id="tab-btn-files" class="studio-tab-btn is-active" data-tool="files">File &amp; Folder Map</button>
+      <button type="button" id="tab-btn-db" class="studio-tab-btn" data-tool="db">Database Inspector</button>
+      <button type="button" id="tab-btn-css" class="studio-tab-btn" data-tool="css">CSS &amp; WCAG Manager</button>
+      <button type="button" id="tab-btn-canvas" class="studio-tab-btn" data-tool="canvas">Visual .grab.html Canvas</button>
+    </nav>
+
+    <menu class="studio-global-actions">
+      <li><button type="button" id="btn-theme-toggle" class="studio-btn">Theme: Light</button></li>
+      <li><span id="studio-status-pill" class="studio-status-pill" role="status" aria-live="polite">Ready</span></li>
+    </menu>
+  </header>
+
+  <main id="studio-main" class="studio-main">
+    <!-- Tool 1: Project File & Folder Map -->
+    <section id="panel-files" class="studio-panel studio-split-files" aria-labelledby="heading-files">
+      <aside class="studio-sidebar" aria-label="Workspace and Sibling File Trees">
+        <header class="panel-header">
+          <h2 id="heading-files">Project File &amp; Folder Map</h2>
+          <button type="button" id="btn-refresh-files" class="studio-btn">Refresh</button>
+        </header>
+        <section class="tree-group">
+          <h3>Active Project (Writable)</h3>
+          <ul id="active-file-tree" class="file-tree-list"></ul>
+        </section>
+        <section class="tree-group">
+          <h3>Sibling References (Read-Only *.progress)</h3>
+          <ul id="sibling-project-list" class="sibling-list"></ul>
+        </section>
+      </aside>
+
+      <article class="studio-detail-pane" aria-live="polite">
+        <header class="detail-header">
+          <section class="detail-title-row">
+            <h3 id="file-detail-title">Select a file to inspect</h3>
+            <span id="file-detail-badge" class="badge-pill">Active</span>
+          </section>
+          <p id="file-detail-sha" class="mono-meta"></p>
+        </header>
+
+        <dl class="header-summary-card">
+          <dt>What this file does</dt>
+          <dd id="file-detail-what">Choose any file from the active project or a read-only sibling *.progress repository.</dd>
+          <dt>What happens if deleted</dt>
+          <dd id="file-detail-deleted">Impact details appear here from the file's plain-English header.</dd>
+        </dl>
+
+        <section class="detail-actions">
+          <button type="button" id="btn-open-in-canvas" class="studio-btn studio-btn-primary" hidden>Open in Visual Canvas</button>
+        </section>
+
+        <pre id="file-detail-content" class="code-viewer"></pre>
+      </article>
+    </section>
+
+    <!-- Tool 2: Read-Only Database Inspector -->
+    <section id="panel-db" class="studio-panel" aria-labelledby="heading-db" hidden>
+      <header class="panel-header">
+        <section>
+          <h2 id="heading-db">Database Inspector (Read-Only)</h2>
+          <p class="studio-subtitle">Audits PostgreSQL &amp; SQLite columns for TEXT vs. VARCHAR and int64 (BIGINT) compliance.</p>
+        </section>
+        <button type="button" id="btn-refresh-db" class="studio-btn">Refresh Schema</button>
+      </header>
+
+      <section id="db-summary-bar" class="kpi-strip"></section>
+      <ul id="db-notices-list" class="notice-list"></ul>
+      <section id="db-tables-grid" class="db-tables-grid"></section>
+    </section>
+
+    <!-- Tool 3: CSS Class & Token Manager -->
+    <section id="panel-css" class="studio-panel studio-split-css" aria-labelledby="heading-css" hidden>
+      <section class="css-tokens-pane">
+        <header class="panel-header">
+          <h2 id="heading-css">tokens.css Variables &amp; WCAG AA/AAA Meter</h2>
+          <button type="button" id="btn-save-tokens" class="studio-btn studio-btn-primary">Save tokens.css</button>
+        </header>
+
+        <section id="wcag-meter-list" class="wcag-meter-grid" aria-live="polite"></section>
+
+        <fieldset class="token-fieldset">
+          <legend>Custom Contrast Pair Calculator</legend>
+          <section class="contrast-calc-row">
+            <label class="field-label">
+              <span>Foreground Color</span>
+              <input type="text" id="input-wcag-fg" value="#0f172a">
+            </label>
+            <label class="field-label">
+              <span>Background Color</span>
+              <input type="text" id="input-wcag-bg" value="#f8fafc">
+            </label>
+            <button type="button" id="btn-eval-contrast" class="studio-btn">Check Ratio</button>
+          </section>
+          <p id="wcag-custom-result" class="wcag-custom-result"></p>
+        </fieldset>
+
+        <section id="token-editors-list" class="token-editor-grid"></section>
+      </section>
+
+      <section class="css-classes-pane">
+        <header class="panel-header">
+          <h3>.grex-c-* Class Manager</h3>
+          <button type="button" id="btn-save-classes" class="studio-btn studio-btn-primary">Save builder.css</button>
+        </header>
+
+        <form id="form-new-class" class="inline-form">
+          <label class="field-label">
+            <span>New Class Slug (.grex-c-...)</span>
+            <input type="text" id="input-new-class-name" placeholder="hero-card">
+          </label>
+          <button type="submit" class="studio-btn">Add Class</button>
+        </form>
+
+        <nav class="state-tabs" aria-label="CSS Pseudo-State Selector">
+          <button type="button" class="state-tab-btn is-active" data-state="base">Default</button>
+          <button type="button" class="state-tab-btn" data-state="hover">:hover</button>
+          <button type="button" class="state-tab-btn" data-state="focus">:focus</button>
+          <button type="button" class="state-tab-btn" data-state="focus_visible">:focus-visible</button>
+          <button type="button" class="state-tab-btn" data-state="active">:active</button>
+          <button type="button" class="state-tab-btn" data-state="tablet">Tablet</button>
+          <button type="button" class="state-tab-btn" data-state="mobile">Mobile</button>
+        </nav>
+
+        <ul id="css-class-list" class="class-pill-list"></ul>
+
+        <section id="css-class-editor" class="class-editor-box">
+          <h4 id="active-class-heading">Select or create a .grex-c-* class</h4>
+          <section id="class-prop-rows" class="prop-rows"></section>
+          <form id="form-add-class-prop" class="inline-form">
+            <input type="text" id="input-class-prop-name" placeholder="padding" aria-label="CSS property">
+            <input type="text" id="input-class-prop-val" placeholder="1.5rem" aria-label="CSS value">
+            <button type="submit" class="studio-btn">Set Property</button>
+          </form>
+        </section>
+
+        <article id="class-state-preview-card" class="class-state-preview">
+          <span class="preview-chip">Live State Preview</span>
+          <p id="class-state-preview-caption">Hover and Focus rules compile into external builder.css with zero inline styles.</p>
+        </article>
+      </section>
+    </section>
+
+    <!-- Tool 4: Elementor-Style Visual .grab.html Structure View -->
+    <section id="panel-canvas" class="studio-panel studio-split-canvas" aria-labelledby="heading-canvas" hidden>
+      <aside class="canvas-outline-pane">
+        <header class="panel-header">
+          <h2 id="heading-canvas">Semantic Structure Tree</h2>
+        </header>
+
+        <label class="field-label">
+          <span>Active .grab.html Template</span>
+          <select id="select-template-file"></select>
+        </label>
+
+        <ul id="template-structure-tree" class="structure-tree"></ul>
+
+        <section class="snapshots-box">
+          <h3>SHA-256 Snapshots</h3>
+          <ul id="snapshots-list" class="snapshot-list"></ul>
+        </section>
+      </aside>
+
+      <section class="canvas-preview-pane">
+        <header class="canvas-toolbar">
+          <nav class="viewport-switcher" aria-label="Responsive Viewport">
+            <button type="button" class="vp-btn is-active" data-vp="desktop">Desktop (1440px)</button>
+            <button type="button" class="vp-btn" data-vp="tablet">Tablet (768px)</button>
+            <button type="button" class="vp-btn" data-vp="mobile">Mobile (375px)</button>
+          </nav>
+
+          <menu class="canvas-save-actions">
+            <li><span id="template-purity-badge" class="badge-pill">divCount: 0</span></li>
+            <li><button type="button" id="btn-save-template" class="studio-btn studio-btn-primary">Save .grab.html (SHA-256 Snapshot)</button></li>
+          </menu>
+        </header>
+
+        <section class="canvas-stage-scroll">
+          <section id="visual-canvas-stage" class="visual-canvas-stage grex-vp-desktop" aria-label="Live Visual .grab.html Canvas"></section>
+        </section>
+      </section>
+
+      <aside class="canvas-inspector-pane">
+        <h3>Block Inspector</h3>
+        <p id="inspector-selected-label" class="studio-subtitle">Click any semantic block on canvas or outline tree.</p>
+
+        <section id="inspector-reorder-bar" class="reorder-bar">
+          <button type="button" id="btn-move-up" class="studio-btn">Move Up (Alt+Up)</button>
+          <button type="button" id="btn-move-down" class="studio-btn">Move Down (Alt+Down)</button>
+        </section>
+
+        <fieldset class="inspector-fieldset">
+          <legend>Safe Inline Text (Protects {identifier} Bindings)</legend>
+          <section id="inspector-text-segments" class="segments-editor"></section>
+        </fieldset>
+
+        <fieldset class="inspector-fieldset">
+          <legend>Assign .grex-c-* Classes</legend>
+          <ul id="inspector-class-toggles" class="class-toggle-list"></ul>
+        </fieldset>
+      </aside>
+    </section>
+  </main>
+
+  <script type="module" src="/studio.js"></script>
+</body>
+</html>

@@ -399,3 +399,21 @@ Each downstream ecosystem repository requires separate owner approval before imp
     Local `127.0.0.1` SSH tunnels to remote PostgreSQL/MariaDB databases,
     `Site DNA` snapshot sync, and 1-click deployment via `grabman.lock`,
     packaged into a branded Windows `.exe` installer.
+
+---
+
+## Next-Gen Ecosystem Architecture (Milestones 1–4 — `NEXTGEN-ECOSYSTEM-SPEC-001.md`)
+
+**Status:** Approved — Specification Approved (`2026-12-05`); Milestone 1 Authorized for Implementation (`grab.progress` + `grex-builder.progress`)  
+**Master Specification:** [`specifications/NEXTGEN-ECOSYSTEM-SPEC-001.md`](../specifications/NEXTGEN-ECOSYSTEM-SPEC-001.md) (`ADR-029a`–`ADR-029d`, additive `MINOR` `1.x.0` under `ADR-027c`)
+
+Cross-repository 4-Milestone architecture uniting `grab.progress`, `grex-builder.progress`, `grablab-cms.progress`, and `grex-ai.progress` under Urbanspress's core house standards (**Go `CGO_ENABLED=0`**, **PostgreSQL 18 + `pgx` parameterized SQL + `TEXT` + `int64`**, **pure semantic HTML5 with `divCount === 0`, `innerHTMLWriteCount === 0`, zero inline `style=""`, single-source `createElementNS` SVG icons**, and **mandatory `SHA-256` + `.down.sql` rollback** on all AI-assisted mutations):
+
+1. **Milestone 1 (`grab current app` + `grex-builder.progress`) — Visual `.grab.html` Canvas & CSS Class Manager (`ADR-029a` — Approved & In Implementation):**
+   - `grab.progress` (`v1.2.0` target): `grab current app` (`cmd/grab/current.go` + `internal/studio`, `CGO_ENABLED=0`) local loopback visual studio with read-only sibling `.progress` project links in the File Map (`GRAB-E401` enforced; `*.stable` excluded), read-only PostgreSQL/SQLite Database Inspector (`TEXT` vs. `VARCHAR` & `int64`), click-to-select semantic landmarks, `textContent`-only inline editing protecting `{identifier}` bindings, drag/keyboard block reordering, class-driven `1440px`/`768px`/`375px` viewport switcher, live `tokens.css` & `:hover`/`:focus` CSS Class Manager, real-time Light/Dark WCAG AA/AAA contrast meter, single-source `createElementNS` SVG icons, and pre-save `SHA-256` snapshots.
+2. **Milestone 2 (`grablab-cms.progress` + `grex-builder.progress`) — Dynamic Query Loops, Conditional Visibility & Global Synced Components (`ADR-029b`):**
+   - Visual Query Loop builder bound to PostgreSQL 18 `pgx` parameterized SQL (`WHERE EXISTS` parity, `TEXT`, `int64`), typed Dynamic Data Tags, server-evaluated Conditional Visibility rules, and Global Synced `.grab` Components (`global_components` / `global_component_usages` with paired `.down.sql` rollback).
+3. **Milestone 3 (`grex-ai.progress` + `grab.progress`) — System-Aware Grex AI Diagnostician, Blast-Radius Warnings & Safe Live Builder (`ADR-029c`):**
+   - `grab.progress` (`v1.3.0` planned): Read-only `grab mcp` stack analyzer (`grab_inspect_stack`, `grab_dry_run_verify`), isolated `os.MkdirTemp` sandbox verifier (`internal/sandbox` running `grab check` + `go test` + DOM/WCAG + `.down.sql` reversibility), mandatory plain-English Blast-Radius & Feature-Loss Report, `0% -> 100%` SSE build stream, Prompt-to-Full-Stack generation, offline `golang.org/x/image` Screenshot-to-`tokens.css` Brand Palette Extractor, and one-click `SHA-256` + `.down.sql` Snapshot Restore.
+4. **Milestone 4 (`grex-ai.progress` + `grablab-cms.progress`) — Scheduled Grex AI Site Audits, 0–100 Health Meter & Continuous Brand Memory (`ADR-029d`):**
+   - Pure-Go `CGO_ENABLED=0` leased background audit scheduler (`internal/scheduler`) posting deterministic `int64` 0–100 Health & Readiness Scorecards into GrabLab's Messages/Notifications panel, persistent PostgreSQL 18 `grex_site_memory`, and one-click "Preview & Fix" routed through Milestone 3's full safety pipeline.

@@ -38,6 +38,7 @@ const usageText = "usage: grab run [--engine auto|ast|vm] [--db-config <manifest
 	"       grab check [--diagnostics beginner|developer|production] <file.grab> [template.grab.html]\n" +
 	"       grab format [--write] <file.grab>\n" +
 	"       grab init | grab lets create | grab build app [--dir <path>] [--web|--terminal] [--profile app|cms-stack|ai-stack] [--name <name>] [--with-vibe-reports] [--non-interactive] [--json]\n" +
+	"       grab current app [--dir <path>] [--addr 127.0.0.1:0] [--no-open] [--siblings <path1,path2>]\n" +
 	"       grab doctor [--dir <path>] [--strict] [--json]\n" +
 	"       grab release check [--dir <dist>] --version <X.Y.Z> [--json]\n" +
 	"       grab solve [--dir <path>] [--verify] [--warn-incompatible] [--json]\n" +
@@ -77,6 +78,12 @@ func runContext(ctx context.Context, arguments []string, stdout, stderr io.Write
 	case "lets", "build":
 		if len(arguments) >= 2 && ((arguments[0] == "lets" && arguments[1] == "create") || (arguments[0] == "build" && arguments[1] == "app")) {
 			return runInitContext(ctx, arguments[2:], os.Stdin, stdout, stderr, ready)
+		}
+		fmt.Fprintln(stderr, usageText)
+		return 2
+	case "current":
+		if len(arguments) >= 2 && arguments[1] == "app" {
+			return runCurrentAppContext(ctx, arguments[2:], stdout, stderr, ready)
 		}
 		fmt.Fprintln(stderr, usageText)
 		return 2
