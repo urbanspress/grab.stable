@@ -8,6 +8,8 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat" alt="License: MIT"></a>
 </p>
 
+<p align="center"><strong>Latest Release:</strong> <code>v1.1.0</code></p>
+
 ---
 
 ## Table of Contents
