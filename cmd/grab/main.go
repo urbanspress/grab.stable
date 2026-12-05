@@ -37,9 +37,12 @@ const usageText = "usage: grab run [--engine auto|ast|vm] [--db-config <manifest
 	"       worker flags for serve: --workers <1..32> --worker-base-port <port> (consecutive loopback ports; external balancer required)\n" +
 	"       grab check [--diagnostics beginner|developer|production] <file.grab> [template.grab.html]\n" +
 	"       grab format [--write] <file.grab>\n" +
-	"       grab init [--dir <path>] [--profile app|cms-stack|ai-stack] [--name <name>] [--interactive|--non-interactive] [--json]\n" +
+	"       grab init | grab lets create | grab build app [--dir <path>] [--web|--terminal] [--profile app|cms-stack|ai-stack] [--name <name>] [--with-vibe-reports] [--non-interactive] [--json]\n" +
+	"       grab doctor [--dir <path>] [--strict] [--json]\n" +
+	"       grab solve [--dir <path>] [--verify] [--warn-incompatible] [--json]\n" +
+	"       grab dna <validate|diff> ...\n" +
+	"       grab audit [--refresh] [--json]\n" +
 	"       grab mcp [--workspace <dir>] [--allow-write] [--db-config <manifest.json>] [--platform-config <grab.platform.json>] [--api-contract <grab.api.json>]\n" +
-	"       grab lets create | grab build app [init options] [--with-vibe-reports]\n" +
 	"       grab report pdf [--dir project] < summary.txt\n" +
 	"       grab version | -v | --version"
 
@@ -68,13 +71,21 @@ func runContext(ctx context.Context, arguments []string, stdout, stderr io.Write
 		printVersion(stdout)
 		return 0
 	case "init":
-		return runInit(ctx, arguments[1:], os.Stdin, stdout, stderr)
+		return runInitContext(ctx, arguments[1:], os.Stdin, stdout, stderr, ready)
 	case "lets", "build":
 		if len(arguments) >= 2 && ((arguments[0] == "lets" && arguments[1] == "create") || (arguments[0] == "build" && arguments[1] == "app")) {
-			return runInit(ctx, arguments[2:], os.Stdin, stdout, stderr)
+			return runInitContext(ctx, arguments[2:], os.Stdin, stdout, stderr, ready)
 		}
 		fmt.Fprintln(stderr, usageText)
 		return 2
+	case "audit":
+		return runAudit(ctx, arguments[1:], stdout, stderr)
+	case "doctor":
+		return runDoctor(arguments[1:], stdout, stderr)
+	case "solve":
+		return runSolve(arguments[1:], stdout, stderr)
+	case "dna":
+		return runDNA(arguments[1:], stdout, stderr)
 	case "report":
 		if len(arguments) < 2 || arguments[1] != "pdf" {
 			fmt.Fprintln(stderr, usageText)

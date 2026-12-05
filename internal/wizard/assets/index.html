@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GRAB Pre-Flight Setup Wizard</title>
+  <link rel="stylesheet" href="/grex/tokens.css">
+  <link rel="stylesheet" href="/wizard.css">
+</head>
+<body>
+  <main id="wizard-root">
+    <header class="wizard-header">
+      <section class="brand-block">
+        <span id="brand-icon-slot" class="icon-slot" aria-hidden="true"></span>
+        <section class="brand-copy">
+          <h1>GRAB Pre-Flight Setup Wizard</h1>
+          <p class="subtitle">Universal cross-OS guided setup for Grisp + Go + GRAB web applications</p>
+        </section>
+      </section>
+      <aside class="score-badge" aria-live="polite">
+        <span id="header-ready-score">0% Ready</span>
+      </aside>
+    </header>
+
+    <section id="preflight-banner" class="banner" role="status" aria-live="polite">
+      <span id="banner-icon-slot" class="icon-slot" aria-hidden="true"></span>
+      <section class="banner-copy">
+        <strong id="banner-title">Checking ~/.grab/system-audit.json...</strong>
+        <p id="banner-message">Loading pre-flight machine audit state.</p>
+      </section>
+      <menu class="banner-actions">
+        <li><button type="button" id="btn-use-cached" class="btn btn-secondary" hidden>Use Cached Audit</button></li>
+        <li><button type="button" id="btn-run-audit" class="btn btn-primary">Run Pre-Flight System Audit</button></li>
+      </menu>
+    </section>
+
+    <nav class="step-nav" aria-label="Setup Steps">
+      <ol id="step-pills">
+        <li><button type="button" class="step-pill" data-step="1">1. System Audit</button></li>
+        <li><button type="button" class="step-pill" data-step="2">2. Stack &amp; Ecosystem</button></li>
+        <li><button type="button" class="step-pill" data-step="3">3. Database &amp; Schema</button></li>
+        <li><button type="button" class="step-pill" data-step="4">4. Build Progress</button></li>
+        <li><button type="button" class="step-pill" data-step="5">5. 100% Ready Gate</button></li>
+      </ol>
+    </nav>
+
+    <section id="step-1" class="wizard-panel" aria-labelledby="step-1-heading">
+      <h2 id="step-1-heading">Step 1 — System Audit &amp; Project Location</h2>
+      <p class="panel-intro">Verify your local toolchain (`go`, `psql`/PostgreSQL, `grisp`, `nginx`/`caddy`, `git`) and save the snapshot to <code>~/.grab/system-audit.json</code>.</p>
+
+      <fieldset class="field-grid">
+        <legend>Project Name &amp; Target Folder</legend>
+        <label class="field">
+          <span>Project Display Name</span>
+          <input type="text" id="input-project-name" value="my-grab-app" placeholder="my-grab-app">
+        </label>
+        <label class="field">
+          <span>Target Directory (relative or absolute)</span>
+          <input type="text" id="input-target-dir" value="./my-grab-app" placeholder="./my-grab-app">
+        </label>
+      </fieldset>
+
+      <section aria-labelledby="audit-tools-heading">
+        <h3 id="audit-tools-heading">Detected Toolchain Components</h3>
+        <ul id="audit-tools-list" class="tool-list"></ul>
+      </section>
+
+      <section id="install-feedback" class="feedback-box" hidden aria-live="polite"></section>
+
+      <footer class="panel-footer">
+        <button type="button" id="btn-step1-reaudit" class="btn btn-secondary">Re-Audit System Now</button>
+        <button type="button" id="btn-to-step2" class="btn btn-primary">Continue to Stack Selection</button>
+      </footer>
+    </section>
+
+    <section id="step-2" class="wizard-panel" aria-labelledby="step-2-heading" hidden>
+      <h2 id="step-2-heading">Step 2 — Stack &amp; Ecosystem Selection</h2>
+      <p class="panel-intro">Choose your web server, database engine, third-party integrations, and optional Urbanspress ecosystem modules.</p>
+
+      <fieldset class="choice-group">
+        <legend>Web Server &amp; Edge Proxy</legend>
+        <label class="radio-card">
+          <input type="radio" name="web_server" value="grisp-nginx" checked>
+          <span><strong>Grisp + Nginx</strong> — High-speed multi-worker Grisp behind Nginx reverse proxy</span>
+        </label>
+        <label class="radio-card">
+          <input type="radio" name="web_server" value="go-http">
+          <span><strong>Go net/http</strong> — Pure-Go companion server paired with Grisp routes</span>
+        </label>
+        <label class="radio-card">
+          <input type="radio" name="web_server" value="caddy-go">
+          <span><strong>Caddy + Go</strong> — Automatic HTTPS via Caddy + Go companion &amp; Grisp</span>
+        </label>
+      </fieldset>
+
+      <fieldset class="choice-group">
+        <legend>Database Engine</legend>
+        <label class="radio-card">
+          <input type="radio" name="database_engine" value="postgres" checked>
+          <span><strong>PostgreSQL 18</strong> — Recommended production database with ADR-025c DECIMAL precision</span>
+        </label>
+        <label class="radio-card">
+          <input type="radio" name="database_engine" value="sqlite">
+          <span><strong>SQLite</strong> — Zero-config single-node local workspace database</span>
+        </label>
+        <label class="radio-card">
+          <input type="radio" name="database_engine" value="mysql">
+          <span><strong>MySQL</strong> — MySQL / MariaDB compatible production database</span>
+        </label>
+      </fieldset>
+
+      <fieldset class="field-grid three-col">
+        <legend>Integrations</legend>
+        <label class="field">
+          <span>Payments</span>
+          <select id="select-payments">
+            <option value="none">None</option>
+            <option value="stripe">Stripe</option>
+            <option value="paypal">PayPal</option>
+            <option value="lemonsqueezy">LemonSqueezy</option>
+            <option value="paddle">Paddle</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Fulfillment</span>
+          <select id="select-fulfillment">
+            <option value="none">None</option>
+            <option value="printful">Printful</option>
+            <option value="shipstation">ShipStation</option>
+            <option value="webhook">Custom Webhook</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Email</span>
+          <select id="select-email">
+            <option value="none">None</option>
+            <option value="smtp">SMTP</option>
+            <option value="postmark">Postmark</option>
+            <option value="resend">Resend</option>
+            <option value="ses">Amazon SES</option>
+          </select>
+        </label>
+      </fieldset>
+
+      <fieldset class="choice-group">
+        <legend>Urbanspress Ecosystem Modules</legend>
+        <label class="check-card"><input type="checkbox" id="mod-grablab"> <span><strong>GrabLab</strong> — Flagship Zero-Plugin CMS</span></label>
+        <label class="check-card"><input type="checkbox" id="mod-grexjs" checked disabled> <span><strong>Grex JS</strong> — Mandatory reactive zero-div UI runtime</span></label>
+        <label class="check-card"><input type="checkbox" id="mod-grexbuilder"> <span><strong>GrexBuilder</strong> — Exclusive visual theme studio</span></label>
+        <label class="check-card"><input type="checkbox" id="mod-grexai"> <span><strong>Grex AI</strong> — Autonomous SEO, content &amp; Site DNA agent</span></label>
+        <label class="check-card"><input type="checkbox" id="mod-datagrab"> <span><strong>DataGrab</strong> — Groxy Desk database &amp; SSH studio bridge</span></label>
+        <label class="check-card"><input type="checkbox" id="mod-vpspanel"> <span><strong>VPS Panel</strong> — Gashboard / Grabtaculous deployment metadata</span></label>
+        <label class="check-card"><input type="checkbox" id="mod-vibereports" checked> <span><strong>Vibe PDF Run Reports</strong> — Generate <code>specifications/VIBE-RUN-SUMMARY-001.pdf</code> on finish</span></label>
+      </fieldset>
+
+      <footer class="panel-footer">
+        <button type="button" id="btn-back-step1" class="btn btn-secondary">Back</button>
+        <button type="button" id="btn-to-step3" class="btn btn-primary">Continue to Database Setup</button>
+      </footer>
+    </section>
+
+    <section id="step-3" class="wizard-panel" aria-labelledby="step-3-heading" hidden>
+      <h2 id="step-3-heading">Step 3 — Live Database Discovery, Schema &amp; Seeding</h2>
+      <p class="panel-intro">Discover existing databases on your machine or create a new database configuration, pick a schema template, and choose whether to seed starter data.</p>
+
+      <section class="discovery-box">
+        <p id="db-discovery-notice">Click Refresh Discovery to scan local databases.</p>
+        <button type="button" id="btn-refresh-db" class="btn btn-secondary">Refresh Discovery</button>
+      </section>
+
+      <fieldset class="choice-group">
+        <legend>Target Database Selection</legend>
+        <ul id="discovered-db-list" class="db-radio-list"></ul>
+        <label class="radio-card">
+          <input type="radio" name="db_mode" id="radio-db-create" value="create" checked>
+          <span><strong>Haven't created one yet</strong> — Specify desired database name, username, and password</span>
+        </label>
+      </fieldset>
+
+      <fieldset id="db-create-fields" class="field-grid">
+        <legend>New Database Credentials</legend>
+        <section class="preset-dropdown">
+          <button type="button" id="db-preset-trigger" class="btn btn-secondary" aria-expanded="false" aria-controls="db-preset-menu">
+            Click anywhere to autopopulate database credentials
+          </button>
+          <ul id="db-preset-menu" class="preset-menu" role="listbox" hidden>
+            <li role="option" data-preset="project" tabindex="0">Project Local Dev Preset (auto-derived name, user &amp; strong password)</li>
+            <li role="option" data-preset="postgres-dev" tabindex="0">Standard Dev Preset (grab_app_db / grab_dev / strong password)</li>
+            <li role="option" data-preset="cms-prod" tabindex="0">CMS Starter Preset (grablab_cms / grablab_owner / strong password)</li>
+          </ul>
+        </section>
+        <label class="field">
+          <span>Desired Database Name</span>
+          <input type="text" id="input-db-name" value="my_grab_app">
+        </label>
+        <label class="field">
+          <span>Database Username</span>
+          <input type="text" id="input-db-user" value="my_grab_app_user">
+        </label>
+        <label class="field">
+          <span>Database Password (saved only in untracked 0600 <code>.env</code>)</span>
+          <input type="password" id="input-db-password" placeholder="Auto-generated if left blank">
+        </label>
+      </fieldset>
+
+      <fieldset class="field-grid">
+        <legend>Schema Suggestion &amp; Starter Data</legend>
+        <label class="field">
+          <span>Domain-Tailored Schema</span>
+          <select id="select-schema">
+            <option value="saas">SaaS App (users, workspaces, subscriptions, audit_logs)</option>
+            <option value="ecommerce">E-Commerce Store (products, customers, orders, order_items)</option>
+            <option value="cms">Content / CMS Site (pages, posts, menus, redirects)</option>
+            <option value="api">REST / Grisp API (api_keys, events_inbox, events_outbox)</option>
+            <option value="blank">Blank (app_meta)</option>
+          </select>
+        </label>
+        <label class="check-card">
+          <input type="checkbox" id="toggle-seed-data" checked>
+          <span><strong>Seed Starter Data</strong> — Generate and apply <code>migrations/01_sample_data.sql</code></span>
+        </label>
+      </fieldset>
+
+      <section id="execute-error-box" class="feedback-box error" hidden aria-live="assertive"></section>
+
+      <footer class="panel-footer">
+        <button type="button" id="btn-back-step2" class="btn btn-secondary">Back</button>
+        <button type="button" id="btn-execute-wizard" class="btn btn-primary">Run Pre-Flight Build &amp; Stage Project</button>
+      </footer>
+    </section>
+
+    <section id="step-4" class="wizard-panel" aria-labelledby="step-4-heading" hidden>
+      <h2 id="step-4-heading">Step 4 — Live Execution &amp; Radial Progress (0% &rarr; 100%)</h2>
+      <p class="panel-intro">Each step runs inside an isolated temporary staging folder (<code>os.MkdirTemp</code>) until you review and approve.</p>
+
+      <section id="progress-rings-grid" class="rings-grid" aria-live="polite"></section>
+
+      <footer class="panel-footer">
+        <button type="button" id="btn-step4-cancel" class="btn btn-danger">Cancel &amp; Discard Temp Staging</button>
+        <button type="button" id="btn-to-step5" class="btn btn-primary" disabled>Review 100% Ready Score</button>
+      </footer>
+    </section>
+
+    <section id="step-5" class="wizard-panel" aria-labelledby="step-5-heading" hidden>
+      <h2 id="step-5-heading">Step 5 — 100% Ready Score &amp; Approval Gate</h2>
+      <p class="panel-intro">Review all staged files below. Nothing has been written to your target directory yet.</p>
+
+      <section class="ready-hero">
+        <section id="final-ready-ring-slot" class="final-ring-slot"></section>
+        <section class="ready-summary">
+          <h3 id="final-ready-headline">100% Ready Score</h3>
+          <p id="final-target-preview"></p>
+          <p id="final-vibe-preview"></p>
+        </section>
+      </section>
+
+      <section aria-labelledby="staged-files-heading">
+        <h3 id="staged-files-heading">Staged Project Files</h3>
+        <ul id="staged-files-list" class="staged-list"></ul>
+      </section>
+
+      <section id="final-outcome-box" class="feedback-box" hidden aria-live="polite"></section>
+
+      <footer class="panel-footer">
+        <button type="button" id="btn-cancel-wizard" class="btn btn-danger">Cancel (Leave Zero Files)</button>
+        <button type="button" id="btn-approve-wizard" class="btn btn-primary">Approve &amp; Finish</button>
+      </footer>
+    </section>
+  </main>
+
+  <script type="module" src="/wizard.js"></script>
+</body>
+</html>

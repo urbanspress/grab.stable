@@ -121,9 +121,42 @@ func Generate(dir string, input io.Reader) (string, error) {
 		if err = os.Link(f.Name(), dest); err == nil {
 			return dest, nil
 		}
-		if !errors.Is(err, os.ErrExist) {
-			return "", err
+		if errors.Is(err, os.ErrExist) {
+			continue
 		}
+		if errors.Is(err, os.ErrPermission) {
+			if copyErr := copyFileExclusive(f.Name(), dest); copyErr == nil {
+				return dest, nil
+			} else if errors.Is(copyErr, os.ErrExist) {
+				continue
+			} else {
+				return "", copyErr
+			}
+		}
+		return "", err
 	}
 	return "", errors.New("report number exhausted")
+}
+
+func copyFileExclusive(src, dest string) error {
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	out, err := os.OpenFile(dest, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+	if err != nil {
+		return err
+	}
+	_, copyErr := io.Copy(out, in)
+	closeErr := out.Close()
+	if copyErr != nil {
+		_ = os.Remove(dest)
+		return copyErr
+	}
+	if closeErr != nil {
+		_ = os.Remove(dest)
+		return closeErr
+	}
+	return nil
 }

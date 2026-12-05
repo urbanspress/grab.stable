@@ -142,7 +142,7 @@ Post-1.0 ecosystem tracks live in dedicated downstream repositories, and **all 6
 
 ## Live GRAB 0.1 Status & Repository Map
 
-The `internal/runreport` package powers `grab report pdf`. Pipe a UTF-8 summary with a title, section headings and findings into the command from the project root. Both `grab lets create` and `grab build app` delegate project creation to Grabman. Use a Grabman build supporting `--with-vibe-reports` to include the reporting instructions.
+The `internal/runreport` package powers `grab report pdf`. Pipe a UTF-8 summary with a title, section headings and findings into the command from the project root. `grab init`, `grab lets create`, `grab build app`, `grab doctor`, `grab solve`, `grab dna`, and `grab audit` run 100% natively inside `grab` (`internal/wizard`, `internal/scaffolder`, `internal/audit`, `internal/dbsetup`, `internal/doctor`, `internal/solver`, `internal/sitedna`, `internal/manifest`), retiring the standalone `grabman` binary. Pass `--with-vibe-reports` to include reporting instructions and generate `specifications/VIBE-RUN-SUMMARY-001.pdf`.
 
 Status below reflects source, tests, sustained fault/load benchmarks, and documentation on November 14, 2026.
 GRAB 1.0 (`v1.0.0`) release gates and 30-minute sustained load/fault benchmarks are recorded in `docs/SCALE-TESTING.md` with 100% passing results across all platforms.
@@ -180,7 +180,8 @@ GRAB 1.0 (`v1.0.0`) release gates and 30-minute sustained load/fault benchmarks 
 | --- | --- |
 | `internal/ir/`, `internal/vm/` | GRAB 0.9 AST-to-IR lowering, jump-threading optimizer, compact stack bytecode compiler, fail-closed static bytecode verifier, pooled VM executor (`sync.Pool`), `do together` task-group runner, and PC-range `try`/`catch` handler table. |
 | `internal/platform/`, `internal/cache/` | GRAB 0.8 work in progress: strict cache configuration/capabilities/secrets and generation-owned temporary memory/standalone Redis adapters with exact codec and atomic counters. Tests and limits in `docs/CACHE.md`; full acceptance is tracked in `docs/SCALE-TESTING.md`. |
-| `cmd/grab/` | CLI run/migrate/serve/check/format/mcp, typed client generation, connector locking and event maintenance; independent host grants, `--allow-env`, `--allow-scripts`, and multi-process flags. |
+| `cmd/grab/` | CLI run/migrate/serve/check/format/mcp/init/lets-create/doctor/solve/dna/audit/report, typed client generation, connector locking and event maintenance; independent host grants, `--allow-env`, `--allow-scripts`, and multi-process flags. |
+| `internal/audit/`, `internal/dbsetup/`, `internal/scaffolder/`, `internal/wizard/`, `internal/doctor/`, `internal/solver/`, `internal/sitedna/`, `internal/manifest/`, `internal/runreport/` | Native Pre-Flight Setup Wizard (`grab lets create`, `grab init`, `grab build app`), persistent `~/.grab/system-audit.json`, DB discovery/seeding, Grex JS v1.0.0 workspace scaffolder, compatibility doctor, deterministic `grabman.lock` solver, Site DNA validator, and numbered Vibe PDF run reports. |
 | `internal/mcp/` | GRAB 1.0 native `stdio` JSON-RPC 2.0 MCP server (`grab mcp`) with strict `--workspace` confinement, `GRAB-E401` sensitive-path blocking, read-only default (`--allow-write` opt-in), and 5 tools (`grab_check`, `grab_format`, `grab_inspect_routes`, `grab_inspect_schema`, `grab_scaffold`). |
 | `internal/contracts/`, `internal/connect/`, `internal/events/` | 0.8 typed contracts/client generation, verified connector adapters, signed webhooks and durable three-engine work/maintenance. |
 | `internal/realtime/`, `internal/telemetry/` | 0.8 bounded authorized WebSocket transport and opt-in private metrics/traces. |

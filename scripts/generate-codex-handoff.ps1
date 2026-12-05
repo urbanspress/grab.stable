@@ -70,7 +70,6 @@ $canonicalOrder = @(
     "grablab-cms.progress",
     "grex-builder.progress",
     "groxy-ai.progress",
-    "grabman.progress",
     "grabtaculous.progress",
     "gashboard.progress",
     "datagrab.progress"
@@ -228,7 +227,7 @@ $lines.Add('- **Step 1 — Reactive Frontend Runtime & 20-Element Library (`C:\D
 $lines.Add('- **Step 2 — Flagship Zero-Plugin CMS (`C:\Development\grablab-cms.progress`):** Frozen at **`v1.0.1`** (`urbanspress/grablab-cms.progress` & `urbanspress/grablab-cms.stable`).')
 $lines.Add('- **Step 3 — Exclusive `mode: "visual"` Theme & Studio (`C:\Development\grex-builder.progress`):** Frozen at **`v1.0.0`** (`urbanspress/grex-builder.progress` & `urbanspress/grex-builder.stable`).')
 $lines.Add('- **Step 4 — Autonomous Design, Content & SEO Agent (`C:\Development\groxy-ai.progress`):** Frozen at **`v1.0.0`** (`urbanspress/groxy-ai.progress` & `urbanspress/groxy-ai.stable`).')
-$lines.Add('- **Step 5 — Scaffolder, Orchestrator & Discreet VPS Panel (`grabman`, `grabtaculous`, `gashboard`):** Frozen at **`v1.0.0`** (in-sync across `.progress` & `.stable`).')
+$lines.Add('- **Step 5 — Orchestrator & Discreet VPS Panel (`grabtaculous`, `gashboard`; scaffolder/doctor/solver consolidated natively into `grab`):** Frozen at **`v1.0.0`** (in-sync across `.progress` & `.stable`).')
 $lines.Add('- **Step 6 — DataGrab, Native Desktop Vibe-Coding IDE & Studio (`C:\Development\datagrab.progress`):** The progress remote is `urbanspress/datagrab.progress`. Never modify frozen Step 0–5 repositories unless explicitly instructed by the project owner.')
 $lines.Add('')
 $lines.Add('---')
