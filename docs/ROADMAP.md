@@ -311,7 +311,7 @@ UI strategy and server/browser security boundary are approved (`ADR-014`, `ADR-0
 - **Step 3 — `grex-builder v1.0.0` (Grex Theme Builder):** **Complete** ([`urbanspress/grex-builder.progress`](https://github.com/urbanspress/grex-builder.progress) / [`urbanspress/grex-builder.stable`](https://github.com/urbanspress/grex-builder.stable)) — Installable `mode: "visual"` GrabLab theme & visual design studio (`GREX-BUILDER-SPEC-100.md` approved & frozen); disables any prior theme and takes full exclusive template control when activated inside GrabLab.
 - **Step 4 — `groxy-ai v1.0.0` (Groxy AI):** **Complete** ([`urbanspress/groxy-ai.progress`](https://github.com/urbanspress/groxy-ai.progress) / [`urbanspress/groxy-ai.stable`](https://github.com/urbanspress/groxy-ai.stable)) — Autonomous design, SEO intelligence & CMS agent tooling combining a curated 22-rule **SEO Knowledge & Reasoning Playbook**, deterministic 4-pillar auditing, 🚀 `"Let Groxy Boost This"` diffs, `GRAB-DESIGN-SYSTEM.md`-aware visual generation, site-wide linking/JSON-LD/alt enrichment, Nightly Watch + Site DNA export, and hardened `--read-only` container packaging.
 - **Step 5 — `gashboard v1.0.0` + `grabtaculous v1.0.0` + `grabman v1.0.0`:** **Complete** ([`urbanspress/gashboard.progress`](https://github.com/urbanspress/gashboard.progress) / [`urbanspress/gashboard.stable`](https://github.com/urbanspress/gashboard.stable), [`urbanspress/grabtaculous.progress`](https://github.com/urbanspress/grabtaculous.progress) / [`urbanspress/grabtaculous.stable`](https://github.com/urbanspress/grabtaculous.stable), [`urbanspress/grabman.progress`](https://github.com/urbanspress/grabman.progress) / [`urbanspress/grabman.stable`](https://github.com/urbanspress/grabman.stable)) — Desktop VPS control panel, Visual DB Manager, Namecheap DNS + Auto-HTTPS Wizard, 1-click app marketplace (includes 1-click install of GrabLab + Grex Visual Theme + Groxy AI), and `Site DNA` / `grabman.lock` orchestration.
-- **Step 6 — `groxy-desk v1.0.0` (Groxy Desk):** **Complete** ([`urbanspress/groxy-desk.progress`](https://github.com/urbanspress/groxy-desk.progress) / [`urbanspress/groxy-desk.stable`](https://github.com/urbanspress/groxy-desk.stable)) — Native Windows WebView2 + `Grex JS v1.0.0` desktop vibe-coding IDE, local Grisp (`grab.exe`) server manager, built-in `Groxy AI` + `grab mcp` runtime, SSH database tunneling / `Gashboard + Grabtaculous + grabman` bridge, 1-Click Local Author Mode, and branded Inno Setup `.exe` installer (`Groxy-Desk-Setup-1.0.0.exe`; `GROXY-DESK-SPEC-100.md` approved & frozen). **All 6 Core Ecosystem Layers (`GRAB v1.1.0`, `grex-js v1.0.0`, `grablab-cms v1.0.1`, `grex-builder v1.0.0`, `groxy-ai v1.0.0`, Step 5 `grabman`/`grabtaculous`/`gashboard v1.0.0`, and Step 6 `groxy-desk v1.0.0`) are now 100% Complete at `v1.0.0+`!**
+- **Step 6 — `groxy-desk v1.0.0` (Groxy Desk):** **Complete** ([`urbanspress/datagrab.progress`](https://github.com/urbanspress/datagrab.progress) / [`urbanspress/datagrab.stable`](https://github.com/urbanspress/datagrab.stable)) — Native Windows WebView2 + `Grex JS v1.0.0` desktop vibe-coding IDE, local Grisp (`grab.exe`) server manager, built-in `Groxy AI` + `grab mcp` runtime, SSH database tunneling / `Gashboard + Grabtaculous + grabman` bridge, 1-Click Local Author Mode, and branded Inno Setup `.exe` installer (`Groxy-Desk-Setup-1.0.0.exe`; `GROXY-DESK-SPEC-100.md` approved & frozen). **All 6 Core Ecosystem Layers (`GRAB v1.1.0`, `grex-js v1.0.0`, `grablab-cms v1.0.1`, `grex-builder v1.0.0`, `groxy-ai v1.0.0`, Step 5 `grabman`/`grabtaculous`/`gashboard v1.0.0`, and Step 6 `groxy-desk v1.0.0`) are now 100% Complete at `v1.0.0+`!**
 - **Post-1.0 Feature Unlocks (`Groxy AI v1.1.0–v1.8.0`, `GrabLab CMS v1.2.0–v1.4.0`, `Grex Theme Builder v1.1.0–v1.2.0`, `Groxy Desk v1.1.0`, `Grabtaculous v1.1.0`):** **Next Active Roadmap** — Backwards-compatible `MINOR` (`1.x.0`) feature expansions across the frozen `v1.0.0+` ecosystem baselines:
   - **Groxy AI (`v1.1.0–v1.8.0`):**
     - **`v1.1.0` — Screenshot-to-Grex Visual Replica (`POST /api/groxy/vision-clone`):** **Approved target; specification in review** (`specifications/GROXY-AI-SPEC-110.md`).
@@ -368,8 +368,8 @@ Each downstream ecosystem repository requires separate owner approval before imp
      before publishing, revision history, and one-click rollback.
   7. **AI Designer Guardrails (`GRAB-DESIGN-SYSTEM.md` + `grab mcp`):** Curated
      spacing, typography, and accessibility rules paired with `grab mcp` tools
-     so **Groxy AI** composes world-class, validated pages out of native elements.
-- **Groxy AI (Autonomous Design, SEO Intelligence & CMS Expert Agent):** Powered by `grab mcp`,
+     so **Grex AI** composes world-class, validated pages out of native elements.
+- **Grex AI (Autonomous Design, SEO Intelligence & CMS Expert Agent):** Powered by `grab mcp`,
   `GRAB-DESIGN-SYSTEM.md`, a curated **SEO Knowledge & Reasoning Playbook** (modeled on proven Semrush, Ahrefs, and Google Search Central best practices: search intent, semantic entity coverage, CTR meta optimization, `schema.org` JSON-LD, internal linking graphs, and WCAG AA image `alt` rules), and cost-free local models (via Ollama + OpenCode). Combines deterministic on-page DOM/content auditing with `grab mcp` CMS & Grex Theme Builder tools (`query_entries`, `create_entry_draft`, `update_entry_layout`, `list_media`, `list_menus`) to power **GrabLab CMS `v1.1.0`'s Pre-Publish Grade Review Gate** (`A+`–`F` / `0–100` across On-Page SEO, Content & WCAG Accessibility, Performance & Clean DOM, and Off-Page / Internal Linking Readiness) and **🚀 "Let Groxy Boost This"** side-by-side diff + **"Approve & Make This Live"** review workflow with zero recurring API fees.
 - **Gashboard & Grabtaculous (Discreet Desktop VPS Control Panel & 1-Click App Marketplace):**
   - **Gashboard (Desktop-Based VPS Control Panel):** Eliminates public
@@ -383,15 +383,15 @@ Each downstream ecosystem repository requires separate owner approval before imp
     templates to deploy **GrabLab + Grex** alongside popular self-hosted
     companion apps (such as analytics, automation, object storage, and webmail)
     in seconds.
-- **Groxy Desk (Native Windows Desktop Vibe-Coding IDE, Local Grisp Server Manager & SSH Studio — Step 6 Complete in `urbanspress/groxy-desk.progress` / `urbanspress/groxy-desk.stable` as `v1.0.0`):**
+- **Groxy Desk (Native Windows Desktop Vibe-Coding IDE, Local Grisp Server Manager & SSH Studio — Step 6 Complete in `urbanspress/datagrab.progress` / `urbanspress/datagrab.stable` as `v1.0.0`):**
   - **Native Windows WebView2 + `Grex JS v1.0.0` Desktop Shell:** Lightweight
     desktop application (~15–25 MB RAM, zero Electron/Chromium bloat) mirroring
-    Google Antigravity's split-pane vibe-coding workflow (`Code Editor + Live Split-Screen Grex Theme Builder Canvas + Groxy AI Agent Sidebar`).
+    Google Antigravity's split-pane vibe-coding workflow (`Code Editor + Live Split-Screen Grex Theme Builder Canvas + Grex AI Agent Sidebar`).
   - **Local Nginx-Style Grisp (`grab.exe`) Server Manager:** 1-click local
     site creation, start/stop/reload controls, port/local-SSL routing, and
     isolated SQLite/PostgreSQL/MariaDB environments for local **GrabLab CMS** +
     **Grex Theme Builder** sites.
-  - **Built-In `Groxy AI` Autonomous Agent & `grab mcp` Runtime:** Connects
+  - **Built-In `Grex AI` Autonomous Agent & `grab mcp` Runtime:** Connects
     directly to local **Ollama** models (zero API fees) or user-configured API
     keys, powered by `GRAB-DESIGN-SYSTEM.md`, `SITE-CONTEXT.md`, the 22-rule
     SEO/A11y/DOM auditor, 8 Design Style Packs, and **🚀 "Let Groxy Boost This"**.

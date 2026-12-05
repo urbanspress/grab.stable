@@ -90,6 +90,12 @@ Open [http://127.0.0.1:8080](http://127.0.0.1:8080) in your browser to view the 
 
 ## CLI Command Reference
 
+### Run summary PDFs
+
+Create a project with `grab lets create --dir my-app --with-vibe-reports` or `grab build app --dir my-app --with-vibe-reports`. Use matching development builds of GRAB and Grabman. The interactive setup also offers the reporting option. The generated `AGENTS.md` instructs the coding agent to write a summary after each prompt run or roadmap phase.
+
+Pipe UTF-8 text into `grab report pdf --dir my-app`. Start with `# Title`, introduce sections with `## Heading`, and use `---` on its own line for a page break. The command prints the path to the next numbered PDF in `specifications/`.
+
 The unified `grab` executable provides all runtime, inspection, and operations tooling:
 
 ```text

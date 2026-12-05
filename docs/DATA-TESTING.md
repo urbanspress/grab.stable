@@ -89,7 +89,7 @@ recovery, cancellation, limits, and leaks. Windows lacks symlink-creation
 privilege, so that one fixture runs on Linux instead; hardlink checks run on both.
 
 ```powershell
-docker run --rm --mount 'type=bind,source=C:/Development/GRAB,target=/src,readonly' --workdir /src golang:1.27.4 go test -race -mod=readonly ./...
+docker run --rm --mount 'type=bind,source=C:/Development/grab.progress,target=/src,readonly' --workdir /src golang:1.27.4 go test -race -mod=readonly ./...
 ```
 
 Initial Windows/amd64 baseline on AMD Ryzen 5 7535HS:

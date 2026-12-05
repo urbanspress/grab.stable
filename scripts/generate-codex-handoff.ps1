@@ -65,15 +65,15 @@ if (-not (Test-Path -LiteralPath $WorkspaceRoot -PathType Container)) {
 }
 
 $canonicalOrder = @(
-    "GRAB",
-    "grex-js",
-    "grablab-cms",
-    "grex-builder",
-    "groxy-ai",
-    "grabman",
-    "grabtaculous",
-    "gashboard",
-    "groxy-desk"
+    "grab.progress",
+    "grex-js.progress",
+    "grablab-cms.progress",
+    "grex-builder.progress",
+    "groxy-ai.progress",
+    "grabman.progress",
+    "grabtaculous.progress",
+    "gashboard.progress",
+    "datagrab.progress"
 )
 
 $discoveredDirs = Get-ChildItem -LiteralPath $WorkspaceRoot -Directory |
@@ -188,7 +188,7 @@ foreach ($repoDir in $orderedRepos) {
     $repoDetails.Add(($detailLines -join "`n"))
 }
 
-$activeRepo = $repoRows | Where-Object { $_.Repo -eq "groxy-desk" } | Select-Object -First 1
+$activeRepo = $repoRows | Where-Object { $_.Repo -eq "datagrab.progress" } | Select-Object -First 1
 if (-not $activeRepo) {
     $activeRepo = $repoRows | Select-Object -Last 1
 }
@@ -204,8 +204,8 @@ $lines.Add('# CODEX-HANDOFF.md — Zero-Hiccup Cross-Agent Context Briefing (`Go
 $lines.Add('')
 $lines.Add("- **Generated At:** $utcNow ($localNow)")
 $lines.Add("- **Workspace Root:** ``$WorkspaceRoot``")
-$lines.Add('- **Generator:** `C:\Development\GRAB\scripts\generate-codex-handoff.ps1`')
-$lines.Add('- **Companion Snapshot:** `C:\Development\ECOSYSTEM-SNAPSHOT.md` (via `C:\Development\GRAB\scripts\sync-notebook-sources.ps1`)')
+$lines.Add('- **Generator:** `C:\Development\grab.progress\scripts\generate-codex-handoff.ps1`')
+$lines.Add('- **Companion Snapshot:** `C:\Development\ECOSYSTEM-SNAPSHOT.md` (via `C:\Development\grab.progress\scripts\sync-notebook-sources.ps1`)')
 $lines.Add("- **Discovered Twin Repositories ($($repoRows.Count)):** " + (($repoRows | ForEach-Object { "``$($_.Repo)``" }) -join ", "))
 $lines.Add('')
 $lines.Add('---')
@@ -222,14 +222,14 @@ foreach ($r in $repoRows) {
 }
 
 $lines.Add('')
-$lines.Add('### Frozen Upstream Baselines (Steps 0–5) vs Active Step 6 (`groxy-desk`)')
-$lines.Add('- **Step 0 — Core Language, Bytecode VM & Grisp Server (`C:\Development\GRAB`):** Frozen at **`v1.1.0`** (in-sync across `urbanspress/grab.progress` & `urbanspress/grab.stable`).')
-$lines.Add('- **Step 1 — Reactive Frontend Runtime & 20-Element Library (`C:\Development\grex-js`):** Frozen at **`v1.0.0`** (in-sync across `urbanspress/grex-js.progress` & `urbanspress/grex-js.stable`).')
-$lines.Add('- **Step 2 — Flagship Zero-Plugin CMS (`C:\Development\grablab-cms`):** Frozen at **`v1.0.1`** (`urbanspress/grablab-cms.progress` & `urbanspress/grablab-cms.stable`).')
-$lines.Add('- **Step 3 — Exclusive `mode: "visual"` Theme & Studio (`C:\Development\grex-builder`):** Frozen at **`v1.0.0`** (`urbanspress/grex-builder.progress` & `urbanspress/grex-builder.stable`).')
-$lines.Add('- **Step 4 — Autonomous Design, Content & SEO Agent (`C:\Development\groxy-ai`):** Frozen at **`v1.0.0`** (`urbanspress/groxy-ai.progress` & `urbanspress/groxy-ai.stable`).')
+$lines.Add('### Frozen Upstream Baselines (Steps 0–5) and Active Step 6 (DataGrab)')
+$lines.Add('- **Step 0 — Core Language, Bytecode VM & Grisp Server (`C:\Development\grab.progress`):** Frozen at **`v1.1.0`** (in-sync across `urbanspress/grab.progress` & `urbanspress/grab.stable`).')
+$lines.Add('- **Step 1 — Reactive Frontend Runtime & 20-Element Library (`C:\Development\grex-js.progress`):** Frozen at **`v1.0.0`** (in-sync across `urbanspress/grex-js.progress` & `urbanspress/grex-js.stable`).')
+$lines.Add('- **Step 2 — Flagship Zero-Plugin CMS (`C:\Development\grablab-cms.progress`):** Frozen at **`v1.0.1`** (`urbanspress/grablab-cms.progress` & `urbanspress/grablab-cms.stable`).')
+$lines.Add('- **Step 3 — Exclusive `mode: "visual"` Theme & Studio (`C:\Development\grex-builder.progress`):** Frozen at **`v1.0.0`** (`urbanspress/grex-builder.progress` & `urbanspress/grex-builder.stable`).')
+$lines.Add('- **Step 4 — Autonomous Design, Content & SEO Agent (`C:\Development\groxy-ai.progress`):** Frozen at **`v1.0.0`** (`urbanspress/groxy-ai.progress` & `urbanspress/groxy-ai.stable`).')
 $lines.Add('- **Step 5 — Scaffolder, Orchestrator & Discreet VPS Panel (`grabman`, `grabtaculous`, `gashboard`):** Frozen at **`v1.0.0`** (in-sync across `.progress` & `.stable`).')
-$lines.Add('- **Step 6 — Native Desktop Vibe-Coding IDE & Studio (`C:\Development\groxy-desk`):** Active development repository (`urbanspress/groxy-desk.progress` / `urbanspress/groxy-desk.stable`). Never modify frozen Step 0–5 repositories unless explicitly instructed by the project owner.')
+$lines.Add('- **Step 6 — DataGrab, Native Desktop Vibe-Coding IDE & Studio (`C:\Development\datagrab.progress`):** The progress remote is `urbanspress/datagrab.progress`. Never modify frozen Step 0–5 repositories unless explicitly instructed by the project owner.')
 $lines.Add('')
 $lines.Add('---')
 $lines.Add('')
@@ -240,7 +240,7 @@ $lines.Add('   - Every `.grab.html` template and JS UI module MUST use strictly 
 $lines.Add('   - Enforce **`divCount === 0`**, **`innerHTMLWriteCount === 0`**, zero `eval()` / `new Function()`, and zero unsafe URL protocols (`javascript:`, `vbscript:`, `file:`, unsanitized `data:`).')
 $lines.Add('   - Enforce **100% WCAG AA contrast (`>= 4.5:1` normal text, `>= 3.0:1` large text)** across both Light and Dark themes (`data-grex-theme="light|dark"`) with zero FOUC and `100%` `auditAccessibility()` pass.')
 $lines.Add('2. **Single Unified Default Agent (`Groxy AI` Only — Zero Model-Switching Dropdowns):**')
-$lines.Add('   - **Groxy AI** is the sole permanent built-in agent identity in `groxy-desk`. Never render model-picker `<select>` or provider-switching dropdowns in the UI; route automatically via the **Automatic Adaptive Reasoning Router** (Instant/Fast tier vs Deep/High-Reasoning tier) with local-first Ollama/OpenCode support and zero mandatory cloud API fees.')
+$lines.Add('   - **Groxy AI** is the sole permanent built-in agent identity in DataGrab. Never render model-picker `<select>` or provider-switching dropdowns in the UI; route automatically via the **Automatic Adaptive Reasoning Router** (Instant/Fast tier vs Deep/High-Reasoning tier) with local-first Ollama/OpenCode support and zero mandatory cloud API fees.')
 $lines.Add('3. **Exact Base-10 Numeric Fidelity (`ADR-025c`):**')
 $lines.Add('   - Preserve exact base-10 `GrabDecimal` and `GrabInteger` wire strings across all JSON payloads, `Site DNA` (`groxy-site-dna-v0.4.0`), custom fields, `schema.org` prices, ports, and Visual DB Explorer cells without IEEE-754 floating-point drift.')
 $lines.Add('4. **Human-in-the-Loop Safety (`GROXY-SAFE-001`) & Draft-Only CMS Enforcement:**')
@@ -248,7 +248,7 @@ $lines.Add('   - Every mutating `POST` request requires constant-time `Authoriza
 $lines.Add('   - Every AI file write, layout apply, DB write/DDL/import, DNS change, or fleet rollout requires a **single-use, target-bound `approval_token`** (`403 DESK-E403` on mismatch, `409 DESK-E409` on replay) plus an automatic SHA-256 **Pre-Mutation / Pre-Deploy Snapshot** with 1-click rollback.')
 $lines.Add('   - GrabLab CMS `create_entry_draft` MUST strictly enforce `status_enforced: "draft"`.')
 $lines.Add('5. **Loopback-Only Binding (`ADR-005`), Structured `argv` (`ADR-017`) & `GRAB-E401` Confinement:**')
-$lines.Add('   - Bind local daemons (`groxy-deskd` `127.0.0.1:9490`, `Grisp` workers `127.0.0.1:8765–8772`, SSH DB tunnels `127.0.0.1:15432–15439`, `grabtaculousd` `127.0.0.1:9440`) strictly to `127.0.0.1`.')
+$lines.Add('   - Bind local daemons (`datagrabd` `127.0.0.1:9490`, `Grisp` workers `127.0.0.1:8765–8772`, SSH DB tunnels `127.0.0.1:15432–15439`, `grabtaculousd` `127.0.0.1:9440`) strictly to `127.0.0.1`.')
 $lines.Add('   - Spawn subprocesses exclusively via structured OS `argv` slices (`exec.CommandContext`) — NEVER `sh -c`, `cmd /c`, or shell interpolation. Enforce `known_hosts` `SHA256:...` host-key pinning on all SSH connections (zero `InsecureIgnoreHostKey`).')
 $lines.Add('   - Enforce `GRAB-E401` workspace path confinement (reject `\x00`, UNC `\\`/`//`, `..` traversal, escaping symlinks, and `.git`, `.env`, `.ssh`, `id_rsa`, `id_ed25519`, `*.pem`, `*.key`, `*.p12`, `*.pfx`).')
 $lines.Add('6. **Hardened `--read-only` Container Isolation (`Grabtaculous`):**')
@@ -258,8 +258,8 @@ $lines.Add('   - Push work-in-progress commits and unapproved specs ONLY to `ori
 $lines.Add('8. **Mandatory Post-Milestone Snapshot & Codex Handoff Sync Hooks:**')
 $lines.Add('   - At the end of every milestone or handoff checkpoint, always run both:')
 $lines.Add('     ```powershell')
-$lines.Add('     powershell -ExecutionPolicy Bypass -File C:\Development\GRAB\scripts\sync-notebook-sources.ps1')
-$lines.Add('     powershell -ExecutionPolicy Bypass -File C:\Development\GRAB\scripts\generate-codex-handoff.ps1')
+$lines.Add('     powershell -ExecutionPolicy Bypass -File C:\Development\grab.progress\scripts\sync-notebook-sources.ps1')
+$lines.Add('     powershell -ExecutionPolicy Bypass -File C:\Development\grab.progress\scripts\generate-codex-handoff.ps1')
 $lines.Add('     ```')
 $lines.Add('')
 $lines.Add('---')
@@ -288,7 +288,7 @@ if ($activeRoadmap) {
     $lines.Add('')
 }
 $lines.Add('### Immediate Pickup Checklist for OpenAI Codex (`use-codex`) or Google Antigravity (`use-antigravity`)')
-$lines.Add('1. Read `C:\Development\groxy-desk\GROXY-DESK-EXPERT.md`, `C:\Development\groxy-desk\AGENTS.md`, `C:\Development\groxy-desk\HANDOFF.md`, and the active specification in `C:\Development\groxy-desk\specifications\`.')
+$lines.Add('1. Read `C:\Development\datagrab.progress\GROXY-DESK-EXPERT.md`, `C:\Development\datagrab.progress\AGENTS.md`, `C:\Development\datagrab.progress\HANDOFF.md`, and the active specification in `C:\Development\datagrab.progress\specifications\`.')
 $lines.Add('2. Respect the **Spec-First Approval Gate**: do NOT write application code for an unapproved specification until the project owner explicitly approves it.')
 $lines.Add('3. Once approved for implementation, verify all 4 mandatory gates before marking complete:')
 $lines.Add('   - **Gate 1 (Go):** `go build ./...`, `go vet ./...`, `go test -count=1 ./...`, `govulncheck ./...` (`0` vulnerabilities).')

@@ -35,7 +35,7 @@ if (-not (Test-Path -LiteralPath $WorkspaceRoot -PathType Container)) {
     throw "Workspace root does not exist: $WorkspaceRoot"
 }
 
-$preferredOrder = @("GRAB", "grex-js", "grablab-cms", "grex-builder", "groxy-ai")
+$preferredOrder = @("grab.progress", "grex-js.progress", "grablab-cms.progress", "grex-builder.progress", "groxy-ai.progress")
 
 $discoveredDirs = Get-ChildItem -LiteralPath $WorkspaceRoot -Directory |
     Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName "AGENTS.md") -PathType Leaf }
@@ -176,7 +176,7 @@ $headerLines.Add("# GRAB Ecosystem Snapshot")
 $headerLines.Add("")
 $headerLines.Add("- **Generated At:** $utcNow ($localNow)")
 $headerLines.Add("- **Workspace Root:** ``$WorkspaceRoot``")
-$headerLines.Add("- **Generator:** ``C:\Development\GRAB\scripts\sync-notebook-sources.ps1``")
+$headerLines.Add("- **Generator:** ``C:\Development\grab.progress\scripts\sync-notebook-sources.ps1``")
 $headerLines.Add("- **Discovered Repositories ($($repoSummaries.Count)):** " + (($repoSummaries | ForEach-Object { "``$($_.Repo)``" }) -join ", "))
 $headerLines.Add("- **Total Merged Documents:** $totalFiles")
 $headerLines.Add("")

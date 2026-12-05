@@ -3,6 +3,8 @@ module grab
 go 1.26.0
 
 require (
+	codeberg.org/go-pdf/fpdf v0.12.0
+	golang.org/x/image v0.48.0
 	github.com/coder/websocket v1.8.14
 	github.com/go-sql-driver/mysql v1.10.1
 	github.com/jackc/pgx/v5 v5.13.0

@@ -18,6 +18,7 @@ import (
 	"grab/internal/interpreter"
 	"grab/internal/parser"
 	"grab/internal/platform"
+	"grab/internal/runreport"
 	"grab/internal/server"
 	"grab/internal/template"
 )
@@ -38,6 +39,8 @@ const usageText = "usage: grab run [--engine auto|ast|vm] [--db-config <manifest
 	"       grab format [--write] <file.grab>\n" +
 	"       grab init [--dir <path>] [--profile app|cms-stack|ai-stack] [--name <name>] [--interactive|--non-interactive] [--json]\n" +
 	"       grab mcp [--workspace <dir>] [--allow-write] [--db-config <manifest.json>] [--platform-config <grab.platform.json>] [--api-contract <grab.api.json>]\n" +
+	"       grab lets create | grab build app [init options] [--with-vibe-reports]\n" +
+	"       grab report pdf [--dir project] < summary.txt\n" +
 	"       grab version | -v | --version"
 
 func main() {
@@ -66,6 +69,18 @@ func runContext(ctx context.Context, arguments []string, stdout, stderr io.Write
 		return 0
 	case "init":
 		return runInit(ctx, arguments[1:], os.Stdin, stdout, stderr)
+	case "lets", "build":
+		if len(arguments) >= 2 && ((arguments[0] == "lets" && arguments[1] == "create") || (arguments[0] == "build" && arguments[1] == "app")) {
+			return runInit(ctx, arguments[2:], os.Stdin, stdout, stderr)
+		}
+		fmt.Fprintln(stderr, usageText)
+		return 2
+	case "report":
+		if len(arguments) < 2 || arguments[1] != "pdf" {
+			fmt.Fprintln(stderr, usageText)
+			return 2
+		}
+		return runreport.Command(arguments[2:], os.Stdin, stdout, stderr)
 	case "mcp":
 		return runMCP(ctx, arguments[1:], os.Stdin, stdout, stderr)
 	case "events":
