@@ -41,6 +41,7 @@ programming language and application platform.
 - **GitHub Metadata & Release Parity Rule:**
   1. Whenever a product or repository is renamed, update local code/docs **and** sync the GitHub repository slug (`gh repo rename`), GitHub "About" description (`gh repo edit`), and existing GitHub Release titles (`gh release edit`).
   2. Whenever a version release is approved, verify `SHA256SUMS.txt` in `dist/v<version>*` (ignoring `dist/verify-*`), push the annotated `v<version>` Git tag, and publish the official `gh release create v<version>` with all installers, binaries, bundles, and `SHA256SUMS.txt` attached.
+  3. Whenever a new release version is published, update `docs/badges/release-v<version>.svg` (and its `README.md` reference) and run `go run ./cmd/grab github audit` to verify local badge parity and release hygiene.
 
 ### SemVer (MAJOR.MINOR.PATCH) & Release Compatibility Matrix Standard
 1. **Strict `MAJOR.MINOR.PATCH` Semantic Versioning (`ADR-027c`):**
