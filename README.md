@@ -2,13 +2,13 @@
 
 <p align="center">
   <a href="https://go.dev"><img src="https://img.shields.io/badge/go-%3E%3D%201.26-00ADD8?style=flat&logo=go" alt="Go Version"></a>
-  <a href="https://github.com/urbanspress/grab.stable/releases"><img src="https://img.shields.io/badge/release-v1.1.0-165caa?style=flat&logo=github" alt="Latest Release"></a>
+  <a href="https://github.com/urbanspress/grab.stable/releases"><img src="docs/badges/release-v1.3.0.svg" alt="Latest Release v1.3.0"></a>
   <a href="tests/"><img src="https://img.shields.io/badge/tests-100%25%20passing-success?style=flat&logo=checkmarx" alt="Conformance Tests"></a>
   <a href="SECURITY.md"><img src="https://img.shields.io/badge/security-default--deny%20capabilities-006e67?style=flat" alt="Security Model"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat" alt="License: MIT"></a>
 </p>
 
-<p align="center"><strong>Latest Release:</strong> <code>v1.1.0</code></p>
+<p align="center"><strong>Latest Release:</strong> <code>v1.3.0</code></p>
 
 ---
 
@@ -56,6 +56,7 @@ GRAB is engineered from first principles to power modern, connected web applicat
 | 🤝 **Typed Contracts & Client Generation** | Runtime-validated JSON API schemas with deterministic TypeScript and React client generator (`grab generate client`). |
 | 🛡️ **Zero-XSS Templating (`.grab.html`)** | Context-aware HTML lexer automatically escapes output based on injection placement (body, attribute, or URL). |
 | 🌐 **Built-in SSRF Shield** | Outbound HTTP client automatically blocks loopback, private RFC 1918 subnets, and cloud instance metadata addresses. |
+| 🧩 **NextGen Stack & Visual Studio (`v1.3.0`)** | `grab lets create` / `grab build app` wizard, `grab current app` visual studio, `grab github audit`, `internal/sandbox/` MCP tools, and color-coded `VIBE-RUN-SUMMARY-XXX.pdf` generator. |
 
 ---
 

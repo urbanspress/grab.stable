@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="196" height="26" viewBox="0 0 196 26" role="img" aria-label="Release: v1.3.0">
+  <title>Release: v1.3.0</title>
+  <defs>
+    <clipPath id="r">
+      <rect width="196" height="26" rx="4" fill="#fff"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#r)">
+    <rect width="98" height="26" fill="#0F172A"/>
+    <rect x="98" width="98" height="26" fill="#10B981"/>
+  </g>
+  <g transform="translate(8, 4.1) scale(0.7)">
+    <path fill="#10B981" d="M12 2L4 5.5v6.5c0 5.2 3.4 9.9 8 11.5 4.6-1.6 8-6.3 8-11.5V5.5L12 2z"/>
+    <path fill="#34D399" d="M12 2L4 5.5v6.5h8V2z"/>
+    <path fill="#059669" d="M12 12v11.5c4.6-1.6 8-6.3 8-11.5h-8z"/>
+    <path fill="#FFFFFF" fill-opacity="0.3" d="M12 2l8 3.5L12 12 4 5.5 12 2z"/>
+    <path fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M15.2 9.4A4.2 4.2 0 0 0 12 8a4.2 4.2 0 1 0 3.9 5.7H12.5"/>
+  </g>
+  <g fill="#FFFFFF" text-anchor="middle" dominant-baseline="central" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-rendering="geometricPrecision" font-size="10.5">
+    <text x="62" y="13" font-weight="600" letter-spacing="0.5">RELEASE</text>
+    <text x="147" y="13" font-weight="700" letter-spacing="0.5" fill="#052E16">v1.3.0</text>
+  </g>
+</svg>
